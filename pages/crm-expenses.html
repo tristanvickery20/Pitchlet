@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Expenses &bull; Vickery CRM</title>
+  <link rel="icon" type="image/jpeg" href="/pages/img/crm-icon.jpg" />
+    <link rel="stylesheet" href="/pages/css/brand.css" />
+    <link rel="stylesheet" href="/pages/css/shell.css" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vickery CRM" />
+</head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar" id="sidebarMount"></div>
+      <main class="main-area">
+        <button id="refreshBtn" style="display:none;" type="button">Refresh</button>
+        <div class="main-content">
+          <div class="form-card">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label class="form-label">Date</label>
+                <input id="date" type="date" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tech</label>
+                <select id="tech_id"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Lead (optional)</label>
+                <select id="lead_id"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Category</label>
+                <select id="category">
+                  <option value="">Loading…</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Payee</label>
+                <input id="payee" placeholder="e.g. Home Depot, subcontractor name" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Amount ($)</label>
+                <input id="amount" type="number" min="0" step="0.01" placeholder="0.00" />
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label class="form-label">Notes</label>
+                <input id="notes" placeholder="Optional notes" />
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label class="form-label">Receipt URL</label>
+                <input id="receipt_url" placeholder="https://..." />
+              </div>
+            </div>
+            <button id="submitBtn" type="button" class="btn-primary" style="width: 100%; margin-top: 12px;">
+              Log Expense
+            </button>
+            <p id="result" class="muted" style="margin-top: 8px; text-align: center;"></p>
+          </div>
+
+          <h2 id="expHeading">Expenses</h2>
+          <p id="status" class="status-text"></p>
+
+          <div class="data-table-wrap">
+            <table id="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Payee</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Tech</th>
+                  <th>Notes</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="/pages/js/api.js"></script>
+    <script src="/pages/js/crm-expenses.js"></script>
+    <script src="/pages/js/shell.js"></script>
+  </body>
+</html>
