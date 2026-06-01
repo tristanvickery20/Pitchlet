@@ -1,0 +1,1208 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Settings &bull; Vickery CRM</title>
+    <link rel="icon" type="image/jpeg" href="/pages/img/crm-icon.jpg" />
+    <link rel="stylesheet" href="/pages/css/brand.css" />
+    <link rel="stylesheet" href="/pages/css/shell.css" />
+    <style>
+      .settings-wrap { max-width: 680px; margin: 0 auto; padding-bottom: 60px; }
+      .settings-title { font-family: var(--font-display); font-size: 22px; font-weight: 800; margin-bottom: 24px; }
+
+      .tab-bar { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 28px; }
+      .tab-btn {
+        padding: 8px 16px; font-size: 13px; font-weight: 600; border: none; background: none;
+        cursor: pointer; color: hsl(var(--muted-foreground)); border-bottom: 2px solid transparent;
+        margin-bottom: -2px; transition: color .15s, border-color .15s;
+      }
+      .tab-btn.active { color: hsl(var(--primary)); border-bottom-color: hsl(var(--primary)); }
+
+      .tab-panel { display: none; }
+      .tab-panel.active { display: block; }
+
+      .section-hdr {
+        font-size: 11px; font-weight: 700; letter-spacing: .06em;
+        text-transform: uppercase; color: hsl(var(--muted-foreground));
+        margin: 28px 0 12px;
+      }
+      .settings-card {
+        border: 1px solid var(--line); border-radius: 10px;
+        padding: 20px; margin-bottom: 14px;
+        background: hsl(var(--card));
+      }
+      .settings-card-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+      .settings-card-sub { font-size: 12px; color: hsl(var(--muted-foreground)); margin-bottom: 14px; }
+
+      .form-row { margin-bottom: 14px; }
+      .form-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: hsl(var(--muted-foreground)); }
+      .form-input {
+        width: 100%; box-sizing: border-box;
+        padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px;
+        font-size: 13px; font-family: inherit; background: hsl(var(--background));
+        color: hsl(var(--foreground));
+      }
+      .form-input:focus { outline: 2px solid hsl(var(--primary) / .45); border-color: hsl(var(--primary)); }
+
+      .toggle-row { display: flex; align-items: center; gap: 10px; }
+      .toggle-switch {
+        position: relative; width: 42px; height: 24px; flex-shrink: 0;
+      }
+      .toggle-switch input { opacity: 0; width: 0; height: 0; }
+      .toggle-track {
+        position: absolute; inset: 0; background: hsl(var(--muted)); border-radius: 24px;
+        cursor: pointer; transition: background .2s;
+      }
+      .toggle-track::after {
+        content: ""; position: absolute; top: 3px; left: 3px;
+        width: 18px; height: 18px; border-radius: 50%; background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s;
+      }
+      .toggle-switch input:checked + .toggle-track { background: hsl(var(--primary)); }
+      .toggle-switch input:checked + .toggle-track::after { transform: translateX(18px); }
+      .toggle-label { font-size: 13px; font-weight: 600; }
+
+      .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+      .btn-primary {
+        padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+        font-size: 13px; font-weight: 700; font-family: inherit;
+        background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+        transition: opacity .15s;
+      }
+      .btn-primary:hover { opacity: .88; }
+      .btn-secondary {
+        padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer;
+        font-size: 13px; font-weight: 600; font-family: inherit;
+        background: hsl(var(--card)); color: hsl(var(--foreground));
+        transition: background .15s;
+      }
+      .btn-secondary:hover { background: hsl(var(--muted) / .5); }
+
+      .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+      .status-item { background: hsl(var(--muted) / .3); border-radius: 8px; padding: 10px 12px; }
+      .status-item-label { font-size: 11px; font-weight: 700; color: hsl(var(--muted-foreground)); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+      .status-item-val { font-size: 12px; font-weight: 600; word-break: break-all; }
+      .dot-ok  { display: inline-block; width:7px; height:7px; border-radius:50%; background:#4ade80; margin-right:4px; vertical-align:middle; }
+      .dot-off { display: inline-block; width:7px; height:7px; border-radius:50%; background:#f97316; margin-right:4px; vertical-align:middle; }
+      .dot-na  { display: inline-block; width:7px; height:7px; border-radius:50%; background:#94a3b8; margin-right:4px; vertical-align:middle; }
+
+      /* ── Settings toast ── */
+      #settingsToast {
+        position: fixed; bottom: 24px; left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: hsl(142 50% 28%); color: #fff;
+        padding: 12px 24px; border-radius: 12px;
+        font-size: 14px; font-weight: 700;
+        opacity: 0; transition: all .25s; z-index: 9999;
+        pointer-events: none; white-space: nowrap;
+      }
+      #settingsToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #settingsToast.error { background: hsl(0 55% 35%); }
+
+      .alert { padding: 10px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 14px; line-height: 1.5; }
+      .alert-warn { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; }
+      .alert-ok   { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+      .alert-err  { background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; }
+
+      #gcalMsg { font-size: 12px; font-weight: 600; margin-top: 8px; min-height: 18px; }
+    </style>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vickery CRM" />
+</head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar" id="sidebarMount"></div>
+      <main class="main-area">
+        <div class="main-content">
+          <div class="settings-wrap">
+            <div class="settings-title">Settings</div>
+
+            <div class="tab-bar">
+              <button class="tab-btn active" data-tab="gcal">Google Calendar</button>
+              <button class="tab-btn" data-tab="notif">Notifications</button>
+              <button class="tab-btn" data-tab="billing">Billing &amp; Accounting</button>
+              <button class="tab-btn" data-tab="staff">Staff &amp; Access</button>
+            </div>
+
+            <!-- ── Google Calendar Tab ─────────────────────────── -->
+            <div class="tab-panel active" id="tab-gcal">
+
+              <div id="gcalStatusAlert" class="alert alert-warn" style="display:none;"></div>
+
+              <div class="section-hdr">Sync Status</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Calendar Connection</div>
+                <div class="settings-card-sub">
+                  Google Calendar sync uses the <strong>service account</strong> in your Google credentials — this is not
+                  per-user OAuth. The service account owns the Vickery Jobs and Vickery Internal calendars; your personal
+                  Google Account connects by sharing your calendar with the service account email and entering the calendar ID below.
+                </div>
+                <div class="status-grid" id="gcalStatusGrid">
+                  <div class="status-item"><div class="status-item-label">Service Account</div><div class="status-item-val" id="gcalSaEmail">Loading…</div></div>
+                  <div class="status-item"><div class="status-item-label">Webhook Token</div><div class="status-item-val"><code id="gcalWebhookToken" style="font-size:0.82em;word-break:break-all">Loading…</code></div></div>
+                  <div class="status-item"><div class="status-item-label">Sync</div><div class="status-item-val" id="gcalSyncStatus">Loading…</div></div>
+                  <div class="status-item"><div class="status-item-label">Jobs Calendar</div><div class="status-item-val" id="gcalJobsCal">Loading…</div></div>
+                  <div class="status-item"><div class="status-item-label">Internal Calendar</div><div class="status-item-val" id="gcalInternalCal">Loading…</div></div>
+                  <div class="status-item"><div class="status-item-label">Last Sync</div><div class="status-item-val" id="gcalLastSync">—</div></div>
+                  <div class="status-item"><div class="status-item-label">Personal Calendar</div><div class="status-item-val" id="gcalPersonalStatus">Not set</div></div>
+                </div>
+              </div>
+
+              <div class="section-hdr">Sync Settings</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Enable Google Calendar Sync</div>
+                <div class="settings-card-sub">When enabled, jobs, tasks, and events are automatically pushed to Google Calendar.</div>
+                <div class="toggle-row">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="gcalEnabled" />
+                    <span class="toggle-track"></span>
+                  </label>
+                  <span class="toggle-label">Sync enabled</span>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-card-title">Connect Personal Calendar</div>
+                <div class="settings-card-sub">
+                  The Personal calendar is your own Google Calendar — the service account uses it to block your
+                  unavailable times in job scheduling <em>and</em> to write Personal Block events you create in the CRM.
+                  Google does not allow service accounts to create personal-type calendars, so you bring your own in three steps:
+                  <ol style="margin:10px 0 4px 16px;padding:0;line-height:1.7;">
+                    <li>Copy the <strong>Service Account Email</strong> shown in the status grid above.</li>
+                    <li>In <a href="https://calendar.google.com" target="_blank" rel="noopener" style="color:hsl(var(--primary));">Google Calendar</a>
+                        → Settings → your personal calendar → <em>Share with specific people</em> → add that email
+                        with <strong>Make changes to events</strong> permission (required to create Personal Blocks).</li>
+                    <li>Copy your personal Calendar ID (Settings → your calendar → scroll to bottom) and paste it below,
+                        then click <strong>Test Connection</strong>.</li>
+                  </ol>
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="gcalPersonalId">Personal Calendar ID</label>
+                  <input class="form-input" type="text" id="gcalPersonalId" placeholder="yourname@gmail.com or long-id@group.calendar.google.com" />
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                  <button class="btn-secondary" id="gcalVerifyPersonalBtn" style="font-size:12px;padding:5px 12px;">Test Connection</button>
+                  <span id="gcalVerifyPersonalMsg" style="font-size:12px;"></span>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-card-title">Timezone</div>
+                <div class="settings-card-sub">Timezone used when creating all-day events and scheduling jobs.</div>
+                <div class="form-row">
+                  <label class="form-label" for="gcalTimezone">Timezone</label>
+                  <input class="form-input" type="text" id="gcalTimezone" placeholder="America/Chicago" />
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn-primary" id="gcalSaveBtn">Save Settings</button>
+              </div>
+              <div id="gcalMsg"></div>
+
+              <div class="section-hdr">Calendar Setup</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Bootstrap Managed Calendars</div>
+                <div class="settings-card-sub">
+                  Creates the "Vickery Jobs" and "Vickery Internal" calendars under the service account if they
+                  don't already exist, and saves their IDs. Run once after enabling the Google Calendar API.
+                  <br><br>
+                  <strong>Prerequisite:</strong> Enable the Google Calendar API at
+                  <a href="https://console.developers.google.com/apis/api/calendar-json.googleapis.com/overview"
+                     target="_blank" rel="noopener" style="color:hsl(var(--primary));">
+                    Google Cloud Console → Calendar API
+                  </a>.
+                </div>
+                <div class="btn-row">
+                  <button class="btn-secondary" id="gcalBootstrapBtn">Bootstrap Calendars</button>
+                  <button class="btn-secondary" id="gcalSyncBtn">Run Sync Now</button>
+                  <button class="btn-secondary" id="gcalBackfillBtn">Push Existing to Calendar</button>
+                </div>
+                <div id="gcalActionMsg" style="font-size:12px;font-weight:600;margin-top:8px;min-height:18px;"></div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-card-title">Share Calendars with My Phone</div>
+                <div class="settings-card-sub">
+                  After bootstrapping, tap this to share the <strong>Vickery Jobs</strong> and <strong>Vickery Internal</strong>
+                  calendars with your Google account. They'll appear in Google Calendar on your iPhone within a minute —
+                  no manual steps needed.
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="gcalShareEmail">Your Gmail Address</label>
+                  <input class="form-input" type="email" id="gcalShareEmail" placeholder="electric.vickery@gmail.com" />
+                </div>
+                <div class="btn-row" style="margin-top:8px;">
+                  <button class="btn-primary" id="gcalShareBtn">Share with My Gmail</button>
+                </div>
+                <div id="gcalShareMsg" style="font-size:13px;font-weight:600;margin-top:8px;min-height:18px;"></div>
+              </div>
+
+              <div class="section-hdr">Calendar Deletion Review</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Items Removed from Google Calendar</div>
+                <div class="settings-card-sub">
+                  When a job or task is deleted from your phone calendar, the CRM automatically reverts it
+                  and flags it for review. Choose to reschedule or cancel each item below.
+                </div>
+                <div id="gcalReviewList" style="margin-top:4px;">
+                  <div style="font-size:12px;color:hsl(var(--muted-foreground));">Loading…</div>
+                </div>
+              </div>
+
+              <div class="section-hdr">Real-Time Sync</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Activate Real-Time Sync</div>
+                <div class="settings-card-sub">
+                  By default, calendar changes (deletes, moves) are detected within 15 minutes via polling.
+                  Registering Google push-notification channels makes reverse sync <strong>instant</strong>.
+                  Channels expire after ~7 days — click this button to re-register before expiry.
+                  <br><br>
+                  Enter the public HTTPS URL of this CRM (e.g. your published domain or Replit dev URL):
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="gcalWebhookAddr">Webhook Address (public HTTPS URL)</label>
+                  <input class="form-input" type="url" id="gcalWebhookAddr"
+                    placeholder="https://your-app.replit.app/api/gcal-webhook" />
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                  <button class="btn-secondary" id="gcalWatchBtn">Register Watch Channels</button>
+                  <span id="gcalWatchMsg" style="font-size:12px;"></span>
+                </div>
+              </div>
+
+              <div class="section-hdr">iPhone / Google Account Setup</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Share Calendars with Your Google Account</div>
+                <div class="settings-card-sub">
+                  <strong>How this works:</strong> The CRM uses a Google service account (not a per-user OAuth login)
+                  to own and manage the "Vickery Jobs" and "Vickery Internal" calendars.
+                  To see those calendars on your iPhone, share them with your personal Google account:
+                  <ol style="margin:8px 0 0 18px;line-height:1.8;font-size:12px;">
+                    <li>Run <strong>Bootstrap Calendars</strong> above to create/verify the managed calendars.</li>
+                    <li>Ask your admin to share "Vickery Jobs" and "Vickery Internal" with your personal Google account (the service account owns them, so this is done via the Google Workspace admin or service-account calendar settings).</li>
+                    <li>Accept the sharing invite — both calendars will appear on your iPhone via the Google Calendar app.</li>
+                  </ol>
+                  <em style="font-size:11px;color:hsl(var(--muted-foreground));">
+                    Note: This is a service-account-based integration. There is no per-user "Connect your Google account" OAuth flow.
+                  </em>
+                </div>
+              </div>
+
+            </div><!-- /tab-gcal -->
+
+            <!-- ── Notifications Tab ──────────────────────────── -->
+            <div class="tab-panel" id="tab-notif">
+
+              <div class="section-hdr">SMS Reminders</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Send SMS Job Reminders</div>
+                <div class="settings-card-sub">When enabled, customers receive an automated SMS reminder before their appointment.</div>
+                <div class="toggle-row">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="notifSmsReminder" />
+                    <span class="toggle-track"></span>
+                  </label>
+                  <span class="toggle-label">SMS reminders enabled</span>
+                </div>
+              </div>
+
+              <div class="section-hdr">Google Review Requests</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Request Reviews After Job Completion</div>
+                <div class="settings-card-sub">Automatically send a Google Review request SMS when a job is marked complete.</div>
+                <div class="toggle-row" style="margin-bottom:14px;">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="notifReviewEnabled" />
+                    <span class="toggle-track"></span>
+                  </label>
+                  <span class="toggle-label">Review requests enabled</span>
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="notifReviewDelay">Delay after completion (days)</label>
+                  <input class="form-input" type="number" id="notifReviewDelay" min="0" max="30" style="max-width:120px;" />
+                </div>
+              </div>
+
+              <div class="section-hdr">Overdue Task Alerts</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Overdue Alert Timing</div>
+                <div class="settings-card-sub">How many hours before midnight to count a task as overdue. 0 = alert fires the morning the task is due.</div>
+                <div class="form-row">
+                  <label class="form-label" for="notifOverdueHours">Hours before (0–72)</label>
+                  <input class="form-input" type="number" id="notifOverdueHours" min="0" max="72" style="max-width:120px;" />
+                </div>
+              </div>
+
+              <div class="section-hdr">Admin Copies</div>
+              <div class="settings-card">
+                <div class="settings-card-title">CC Owner on All Outbound Messages</div>
+                <div class="settings-card-sub">When enabled, a copy of every outbound SMS or email is also logged as an internal note for the owner's review.</div>
+                <div class="toggle-row">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="notifCcOwner" />
+                    <span class="toggle-track"></span>
+                  </label>
+                  <span class="toggle-label">CC owner on sends</span>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn-primary" id="notifSaveBtn">Save Notifications</button>
+              </div>
+              <div id="notifMsg" style="font-size:12px;font-weight:600;margin-top:8px;min-height:18px;"></div>
+
+            </div><!-- /tab-notif -->
+
+            <!-- ── Billing & Accounting Tab ──────────────────── -->
+            <div class="tab-panel" id="tab-billing">
+
+              <div class="section-hdr">QuickBooks Integration</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Connect QuickBooks Online</div>
+                <div class="settings-card-sub">
+                  Enter your QuickBooks app credentials below to enable automatic expense and time-entry sync.
+                  You'll need a <a href="https://developer.intuit.com/" target="_blank" rel="noopener" style="color:hsl(var(--primary));">QuickBooks developer app</a>
+                  with your Client ID, Client Secret, and your company's Realm ID (company ID shown in your QB Online URL).
+                </div>
+
+                <div id="qbStatusRow" style="margin-bottom:14px;">
+                  <div class="status-item" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;">
+                    <span id="qbDot" class="dot-na"></span>
+                    <span id="qbStatusLabel" style="font-size:13px;font-weight:600;">Loading…</span>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <label class="form-label" for="qbClientId">QuickBooks Client ID</label>
+                  <input class="form-input" type="text" id="qbClientId" placeholder="ABcd1234…" autocomplete="off" />
+                  <div style="font-size:11px;color:hsl(var(--muted-foreground));margin-top:3px;">Leave blank to keep existing value.</div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="qbClientSecret">QuickBooks Client Secret</label>
+                  <input class="form-input" type="password" id="qbClientSecret" placeholder="••••••••" autocomplete="new-password" />
+                  <div style="font-size:11px;color:hsl(var(--muted-foreground));margin-top:3px;">Leave blank to keep existing value.</div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="qbRealmId">Realm ID (Company ID)</label>
+                  <input class="form-input" type="text" id="qbRealmId" placeholder="9341453726" />
+                  <div style="font-size:11px;color:hsl(var(--muted-foreground));margin-top:3px;">Found in your QuickBooks Online URL: qbo.intuit.com/app/…/companyid=<strong>YOUR_REALM_ID</strong></div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="qbEnvironment">Environment</label>
+                  <select class="form-input" id="qbEnvironment" style="max-width:200px;">
+                    <option value="sandbox">Sandbox (testing)</option>
+                    <option value="production">Production (live)</option>
+                  </select>
+                </div>
+
+                <div class="btn-row">
+                  <button class="btn-primary" id="qbSaveBtn">Save Credentials</button>
+                  <button class="btn-secondary" id="qbTestBtn">Test Connection</button>
+                  <button class="btn-secondary" id="qbDisconnectBtn" style="display:none;color:#7f1d1d;border-color:#fca5a5;">Disconnect</button>
+                </div>
+                <div id="qbMsg" style="font-size:12px;font-weight:600;margin-top:8px;min-height:18px;"></div>
+              </div>
+
+              <!-- OAuth connect section — shown when credentials saved but not yet connected -->
+              <div id="qbOAuthSection" style="display:none;">
+                <div class="section-hdr">Authorize QuickBooks</div>
+                <div class="settings-card">
+                  <div class="settings-card-title">Connect with QuickBooks Online</div>
+                  <div class="settings-card-sub">
+                    Credentials saved. Click the button below — you'll be sent to QuickBooks to authorize access,
+                    then automatically redirected back here. Tokens are stored encrypted and refresh automatically.
+                  </div>
+                  <div id="qbFlashMsg" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:600;margin-bottom:12px;"></div>
+                  <div class="btn-row">
+                    <a href="/api/accounting/qb/connect" class="btn-primary" id="qbConnectBtn"
+                      style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;">
+                      <svg width="18" height="18" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+                        <circle cx="16" cy="16" r="16" fill="#2CA01C"/>
+                        <path d="M10 16.5L14.5 21L22 11" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      Connect with QuickBooks
+                    </a>
+                  </div>
+                  <div style="margin-top:10px;font-size:11px;color:hsl(var(--muted-foreground));">
+                    You'll authorize once and the CRM will refresh tokens automatically. Tokens never appear in the UI.
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-hdr">Auto-Sync Settings</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Automatic Sync</div>
+                <div class="settings-card-sub">When connected, new records are automatically pushed to QuickBooks after being saved in the CRM.</div>
+                <div class="toggle-row" style="margin-bottom:12px;">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="qbSyncExpenses" />
+                    <span class="toggle-track"></span>
+                  </label>
+                  <span class="toggle-label">Auto-sync Expenses to QuickBooks</span>
+                </div>
+                <div class="toggle-row">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="qbSyncTime" />
+                    <span class="toggle-track"></span>
+                  </label>
+                  <span class="toggle-label">Auto-sync Time Entries to QuickBooks</span>
+                </div>
+                <div class="section-hdr" style="margin-top:16px;padding-top:0;">QB Account Mapping</div>
+                <div class="settings-card-sub" style="margin-top:-8px;margin-bottom:10px;">
+                  Find these IDs in QuickBooks Online under Chart of Accounts. Hover over an account and look for the ID in the URL.
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="qbBankAccountId">Bank / Checking Account ID</label>
+                  <input class="form-input" type="text" id="qbBankAccountId" placeholder="e.g. 35" style="max-width:120px;" />
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="qbExpenseAccountId">Expense Category Account ID</label>
+                  <input class="form-input" type="text" id="qbExpenseAccountId" placeholder="e.g. 68" style="max-width:120px;" />
+                </div>
+                <div class="btn-row" style="margin-top:16px;">
+                  <button class="btn-secondary" id="qbSaveTogglesBtn">Save Sync Settings</button>
+                </div>
+                <div id="qbToggleMsg" style="font-size:12px;font-weight:600;margin-top:8px;min-height:18px;"></div>
+              </div>
+
+              <div class="section-hdr">Current Provider</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Accounting Provider</div>
+                <div class="settings-card-sub">This shows what accounting system is currently receiving CRM data.</div>
+                <div id="qbProviderRow" style="font-size:13px;font-weight:600;color:hsl(var(--muted-foreground));">Loading…</div>
+              </div>
+
+            </div><!-- /tab-billing -->
+
+            <!-- ── Staff & Access Tab ─────────────────────────── -->
+            <div class="tab-panel" id="tab-staff">
+
+              <div class="section-hdr">New Account Policy</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Require Approval for New Sign-Ups</div>
+                <div class="settings-card-sub">
+                  When enabled, new crew member accounts created via the crew portal are set to
+                  <strong>Pending</strong> status until you manually approve them on the Staff page.
+                  When disabled, new accounts are immediately active.
+                </div>
+                <div class="toggle-row">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="staffRequireApproval" />
+                    <span class="toggle-track"></span>
+                  </label>
+                  <span class="toggle-label">New signups require approval</span>
+                </div>
+              </div>
+
+              <div class="section-hdr">Default Crew Portal Access</div>
+              <div class="settings-card">
+                <div class="settings-card-title">Default Permissions for New Crew Members</div>
+                <div class="settings-card-sub">
+                  These permissions are applied to new crew member accounts when they sign up.
+                  You can override them per-person on the Staff page.
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;" id="staffPermChips">
+                  <label class="perm-chip-wrap">
+                    <input type="checkbox" class="perm-chip-cb" value="jobs" />
+                    <span class="perm-chip">📋 Today's Jobs</span>
+                  </label>
+                  <label class="perm-chip-wrap">
+                    <input type="checkbox" class="perm-chip-cb" value="time" />
+                    <span class="perm-chip">⏱ Log Time</span>
+                  </label>
+                  <label class="perm-chip-wrap">
+                    <input type="checkbox" class="perm-chip-cb" value="expenses" />
+                    <span class="perm-chip">💸 Log Expenses</span>
+                  </label>
+                  <label class="perm-chip-wrap">
+                    <input type="checkbox" class="perm-chip-cb" value="schedule" />
+                    <span class="perm-chip">📅 View Schedule</span>
+                  </label>
+                  <label class="perm-chip-wrap">
+                    <input type="checkbox" class="perm-chip-cb" value="history" />
+                    <span class="perm-chip">🕐 Time History</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn-primary" id="staffSaveBtn">Save Staff Settings</button>
+              </div>
+              <div id="staffMsg" style="font-size:12px;font-weight:600;margin-top:8px;min-height:18px;"></div>
+
+            </div><!-- /tab-staff -->
+
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div id="settingsToast"></div>
+    <script src="/pages/js/api.js"></script>
+    <script src="/pages/js/shell.js"></script>
+    <style>
+      .perm-chip-wrap { display:inline-flex; align-items:center; cursor:pointer; }
+      .perm-chip-wrap input { display:none; }
+      .perm-chip {
+        padding: 6px 13px; border-radius: 20px; font-size: 12px; font-weight: 700;
+        border: 2px solid rgba(100,150,255,0.25);
+        color: rgba(220,232,255,0.6); background: rgba(100,150,255,0.06);
+        cursor: pointer; transition: all .15s; user-select:none;
+      }
+      .perm-chip-wrap input:checked + .perm-chip {
+        border-color: hsl(var(--primary)); color: hsl(var(--primary));
+        background: hsl(var(--primary) / .12);
+      }
+    </style>
+    <script>
+      // ── Tab switching ──────────────────────────────────────────
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          const panel = document.getElementById("tab-" + btn.dataset.tab);
+          if (panel) panel.classList.add("active");
+        });
+      });
+
+      // ── Activate tab from URL ?tab=gcal ───────────────────────
+      (function activateTabFromUrl() {
+        const tab = new URLSearchParams(location.search).get("tab");
+        if (tab) {
+          const btn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+          if (btn) btn.click();
+        }
+      })();
+
+      // ── GCal status loader ─────────────────────────────────────
+      async function loadGCalStatus() {
+        try {
+          const r = await fetch("/api/gcal/status");
+          const d = await r.json();
+
+          const alertEl = document.getElementById("gcalStatusAlert");
+
+          if (d.error) {
+            alertEl.style.display = "block";
+            alertEl.className = "alert alert-err";
+            alertEl.textContent = "Google Calendar API error: " + d.error +
+              " — Enable the Calendar API in Google Cloud Console and run Bootstrap Calendars.";
+          } else {
+            alertEl.style.display = "none";
+          }
+
+          // Service account email
+          document.getElementById("gcalSaEmail").textContent = d.saEmail || "Unknown";
+
+          // Webhook channel token (use as token= param when registering watch channels)
+          const wt = document.getElementById("gcalWebhookToken");
+          if (d.webhookToken) {
+            wt.textContent = d.webhookToken;
+            wt.title = "Set this as the token= value when creating Google Calendar watch channels";
+          } else {
+            wt.textContent = "Run Bootstrap Calendars to generate";
+          }
+
+          // Sync status
+          const syncEl = document.getElementById("gcalSyncStatus");
+          if (d.enabled) {
+            syncEl.innerHTML = '<span class="dot-ok"></span>Enabled';
+          } else {
+            syncEl.innerHTML = '<span class="dot-off"></span>Disabled';
+          }
+
+          // Calendar IDs
+          const jobsEl = document.getElementById("gcalJobsCal");
+          if (d.jobsCalId) {
+            jobsEl.innerHTML = '<span class="dot-ok"></span>' + d.jobsCalId.slice(0, 28) + "…";
+          } else {
+            jobsEl.innerHTML = '<span class="dot-na"></span>Not created';
+          }
+
+          const internalEl = document.getElementById("gcalInternalCal");
+          if (d.internalId) {
+            internalEl.innerHTML = '<span class="dot-ok"></span>' + d.internalId.slice(0, 28) + (d.internalId.length > 28 ? "…" : "");
+          } else {
+            internalEl.innerHTML = '<span class="dot-na"></span>Not created';
+          }
+
+          // Last sync
+          document.getElementById("gcalLastSync").textContent = d.lastSyncAt
+            ? new Date(d.lastSyncAt).toLocaleString() : "Never";
+
+          // Personal calendar
+          const personalEl = document.getElementById("gcalPersonalStatus");
+          if (d.personalId) {
+            personalEl.innerHTML = '<span class="dot-ok"></span>' + d.personalId.slice(0, 28) + (d.personalId.length > 28 ? "…" : "");
+          } else {
+            personalEl.innerHTML = '<span class="dot-na"></span>Not set';
+          }
+
+          // Populate form fields
+          document.getElementById("gcalEnabled").checked = !!d.enabled;
+          document.getElementById("gcalPersonalId").value = d.personalId || "";
+          document.getElementById("gcalTimezone").value   = d.timezone   || "America/Chicago";
+
+        } catch (err) {
+          const alertEl = document.getElementById("gcalStatusAlert");
+          alertEl.style.display = "block";
+          alertEl.className = "alert alert-warn";
+          alertEl.textContent = "Could not load Google Calendar status: " + err.message;
+        }
+      }
+
+      loadGCalStatus();
+
+      // ── Save settings ──────────────────────────────────────────
+      document.getElementById("gcalSaveBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("gcalMsg");
+        msg.textContent = "Saving…";
+        msg.style.color = "";
+        try {
+          const r = await fetch("/api/gcal/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              enabled:    document.getElementById("gcalEnabled").checked,
+              personalId: document.getElementById("gcalPersonalId").value.trim(),
+              timezone:   document.getElementById("gcalTimezone").value.trim() || "America/Chicago",
+            }),
+          });
+          const d = await r.json();
+          if (d.ok) {
+            msg.textContent = "Settings saved.";
+            msg.style.color = "#166534";
+            await loadGCalStatus();
+          } else {
+            msg.textContent = "Error: " + (d.error || "unknown");
+            msg.style.color = "#7f1d1d";
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message;
+          msg.style.color = "#7f1d1d";
+        }
+      });
+
+      // ── Bootstrap ──────────────────────────────────────────────
+      document.getElementById("gcalBootstrapBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("gcalActionMsg");
+        msg.textContent = "Bootstrapping calendars…";
+        msg.style.color = "";
+        try {
+          const r = await fetch("/api/gcal/bootstrap", { method: "POST" });
+          const d = await r.json();
+          if (d.ok) {
+            const ps = d.result && d.result.personalStatus;
+            const personalNote = ps === "connected"         ? " · Personal calendar verified ✓"
+                               : ps === "not_configured"   ? " · Personal calendar not configured (enter ID above)"
+                               : ps                        ? ` · Personal: ${ps}`
+                               :                             "";
+            msg.textContent = "Calendars created/verified." + personalNote + " Reloading status…";
+            msg.style.color = "#166534";
+            await loadGCalStatus();
+          } else {
+            msg.textContent = "Error: " + (d.error || "unknown");
+            msg.style.color = "#7f1d1d";
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message;
+          msg.style.color = "#7f1d1d";
+        }
+      });
+
+      // ── Manual sync ────────────────────────────────────────────
+      document.getElementById("gcalSyncBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("gcalActionMsg");
+        msg.textContent = "Triggering reverse sync…";
+        msg.style.color = "";
+        try {
+          const r = await fetch("/api/gcal/sync", { method: "POST" });
+          const d = await r.json();
+          if (d.ok) {
+            msg.textContent = "Sync triggered. Check server logs for details.";
+            msg.style.color = "#166534";
+          } else {
+            msg.textContent = "Error: " + (d.error || "unknown");
+            msg.style.color = "#7f1d1d";
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message;
+          msg.style.color = "#7f1d1d";
+        }
+      });
+
+      // ── Backfill existing events ───────────────────────────────
+      document.getElementById("gcalBackfillBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("gcalActionMsg");
+        const btn = document.getElementById("gcalBackfillBtn");
+        msg.textContent = "Pushing existing jobs/tasks to Google Calendar… (may take 1–2 min)";
+        msg.style.color = ""; btn.disabled = true;
+        try {
+          const r = await fetch("/api/gcal/backfill", { method: "POST" });
+          const d = await r.json();
+          if (d.ok) {
+            msg.textContent = "✓ Backfill started! Events will appear on your calendars within a minute or two.";
+            msg.style.color = "#166534";
+          } else {
+            msg.textContent = "✗ " + (d.error || "Backfill failed");
+            msg.style.color = "#7f1d1d";
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d";
+        } finally { btn.disabled = false; }
+      });
+
+      // ── Share with Gmail ───────────────────────────────────────
+      document.getElementById("gcalShareBtn").addEventListener("click", async () => {
+        const email = document.getElementById("gcalShareEmail").value.trim();
+        const msg   = document.getElementById("gcalShareMsg");
+        const btn   = document.getElementById("gcalShareBtn");
+        if (!email) { msg.textContent = "Enter your Gmail address first."; msg.style.color = "#7f1d1d"; return; }
+        msg.textContent = "Sharing…"; msg.style.color = ""; btn.disabled = true;
+        try {
+          const r = await fetch("/api/gcal/share-with", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email }),
+          });
+          const d = await r.json();
+          if (d.ok) {
+            msg.textContent = "✓ " + (d.message || "Calendars shared! Open Google Calendar on your phone — they should appear within a minute.");
+            msg.style.color = "#166534";
+          } else {
+            msg.textContent = "✗ " + (d.error || "Something went wrong — see below.");
+            msg.style.color = "#7f1d1d";
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d";
+        } finally { btn.disabled = false; }
+      });
+
+      document.getElementById("gcalWatchBtn").addEventListener("click", async () => {
+        const addr = document.getElementById("gcalWebhookAddr").value.trim();
+        const msg  = document.getElementById("gcalWatchMsg");
+        const btn  = document.getElementById("gcalWatchBtn");
+        msg.textContent = "Registering…"; msg.style.color = ""; btn.disabled = true;
+        try {
+          const r = await fetch("/api/gcal/watch-channels", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ webhookAddress: addr }),
+          });
+          const d = await r.json();
+          if (d.ok) {
+            const expiries = (d.results || []).map(r => r.calType + (r.expiry ? " expires " + r.expiry.slice(0, 10) : "")).join(", ");
+            msg.textContent = "✓ Channels registered — " + (expiries || "check logs");
+            msg.style.color = "#166534";
+          } else {
+            const errs = (d.results || []).filter(r => !r.ok).map(r => r.calType + ": " + r.error).join("; ");
+            msg.textContent = "✗ " + (d.error || errs || "Failed");
+            msg.style.color = "#7f1d1d";
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d";
+        } finally { btn.disabled = false; }
+      });
+
+      document.getElementById("gcalVerifyPersonalBtn").addEventListener("click", async () => {
+        const calId = document.getElementById("gcalPersonalId").value.trim();
+        const msg   = document.getElementById("gcalVerifyPersonalMsg");
+        const btn   = document.getElementById("gcalVerifyPersonalBtn");
+        btn.disabled = true;
+        msg.textContent = "Testing…";
+        msg.style.color = "";
+        try {
+          const r = await fetch("/api/gcal/verify-personal", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ calendarId: calId }),
+          });
+          const d = await r.json();
+          if (d.ok) {
+            msg.textContent = "✓ Connected — service account can read this calendar.";
+            msg.style.color = "#166534";
+          } else {
+            msg.textContent = "✗ " + (d.error || "Access denied — check sharing settings.");
+            msg.style.color = "#7f1d1d";
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message;
+          msg.style.color = "#7f1d1d";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // ── GCal deletion review list ──────────────────────────────
+      async function resolveTask(taskId, newStatus, btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "…";
+        try {
+          const r = await fetch("/api/tasks/" + taskId, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: newStatus }),
+          });
+          if (r.ok) await loadReviewList();
+          else btnEl.textContent = "Error";
+        } catch { btnEl.textContent = "Error"; }
+      }
+
+      async function loadReviewList() {
+        const el = document.getElementById("gcalReviewList");
+        el.innerHTML = '<div style="font-size:12px;color:hsl(var(--muted-foreground));">Loading…</div>';
+        try {
+          const [tasksR, eventsR, leadsR] = await Promise.all([
+            fetch("/api/tasks?status=flagged"),
+            fetch("/api/events?include_cancelled=1"), // include_cancelled=1 shows GCal-deleted events for review
+            fetch("/api/leads"),
+          ]);
+          const tasksD  = tasksR.ok  ? await tasksR.json()  : { tasks: [] };
+          const eventsD = eventsR.ok ? await eventsR.json() : { events: [] };
+          const leadsD  = leadsR.ok  ? await leadsR.json()  : [];
+
+          const leadsArr = Array.isArray(leadsD) ? leadsD : (leadsD.leads || []);
+          const flaggedTasks  = (tasksD.tasks  || []).filter(t => t.notes && t.notes.includes("[GCal]"));
+          const cancelledEvts = (eventsD.events || []).filter(e => e.status === "Cancelled" && e.notes && e.notes.includes("[GCal]"));
+          const unschedLeads  = leadsArr.filter(l => l.status === "Unscheduled" && l.notes && l.notes.includes("[GCal]"));
+
+          const totalItems = flaggedTasks.length + cancelledEvts.length + unschedLeads.length;
+
+          if (!totalItems) {
+            el.innerHTML = '<div style="font-size:12px;color:hsl(var(--muted-foreground));">No items pending review — all clear.</div>';
+            return;
+          }
+
+          const itemStyle = `display:flex;align-items:center;justify-content:space-between;gap:8px;
+            padding:8px 10px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;font-size:12px;`;
+          const btnStyleRestore = `font-size:11px;font-weight:700;cursor:pointer;color:#166534;
+            padding:3px 8px;border:1px solid #86efac;border-radius:5px;background:#dcfce7;white-space:nowrap;`;
+          const btnStyleCancel  = `font-size:11px;font-weight:700;cursor:pointer;color:#7f1d1d;
+            padding:3px 8px;border:1px solid #fca5a5;border-radius:5px;background:#fee2e2;white-space:nowrap;`;
+          const linkStyle = `font-size:11px;font-weight:700;color:hsl(var(--primary));
+            text-decoration:none;padding:3px 8px;border:1px solid hsl(var(--primary)/0.4);
+            border-radius:5px;white-space:nowrap;`;
+
+          el.innerHTML = "";
+
+          // Tasks — direct restore/cancel via API
+          for (const t of flaggedTasks) {
+            const div = document.createElement("div");
+            div.style.cssText = itemStyle;
+            div.innerHTML = `
+              <div><span style="font-weight:700;">${t.title}</span>
+              <span style="color:hsl(var(--muted-foreground));margin-left:6px;">task · ${t.due_date ? t.due_date.slice(0,10) : "—"}</span></div>
+              <div style="display:flex;gap:6px;">
+                <button style="${btnStyleRestore}" data-id="${t.task_id}" data-action="Open">Restore</button>
+                <button style="${btnStyleCancel}" data-id="${t.task_id}" data-action="Cancelled">Cancel</button>
+              </div>`;
+            div.querySelectorAll("button").forEach(btn => {
+              btn.addEventListener("click", () => resolveTask(btn.dataset.id, btn.dataset.action, btn));
+            });
+            el.appendChild(div);
+          }
+
+          // Events — Restore (re-push to GCal) or Cancel (keep cancelled)
+          for (const e of cancelledEvts) {
+            const div = document.createElement("div");
+            div.style.cssText = itemStyle;
+            div.innerHTML = `
+              <div><span style="font-weight:700;">${e.title || "Event"}</span>
+              <span style="color:hsl(var(--muted-foreground));margin-left:6px;">event · ${e.start_datetime ? e.start_datetime.slice(0,10) : "—"}</span></div>
+              <div style="display:flex;gap:6px;">
+                <button style="${btnStyleRestore}" data-id="${e.event_id}" class="evt-restore-btn">Restore</button>
+                <button style="${btnStyleCancel}"  data-id="${e.event_id}"
+                  data-notes="${(e.notes || "").replace(/"/g, "&quot;")}"
+                  class="evt-cancel-btn">Keep Cancelled</button>
+              </div>`;
+            div.querySelector(".evt-restore-btn").addEventListener("click", async (ev) => {
+              const btn = ev.currentTarget;
+              btn.disabled = true; btn.textContent = "Restoring…";
+              const r = await fetch(`/api/events/${btn.dataset.id}/restore`, { method: "POST" });
+              if (r.ok) { div.remove(); } else { btn.textContent = "Error"; btn.disabled = false; }
+            });
+            div.querySelector(".evt-cancel-btn").addEventListener("click", async (ev) => {
+              const btn = ev.currentTarget;
+              btn.disabled = true; btn.textContent = "Saving…";
+              // Append resolution marker to existing notes (from data attribute — no extra fetch needed)
+              const existingNotes = (btn.dataset.notes || "").trim();
+              const resolvedNotes = (existingNotes ? existingNotes + "\n" : "") + "[GCal-Resolved] Kept cancelled.";
+              const r = await fetch(`/api/events/${btn.dataset.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "Cancelled", notes: resolvedNotes }),
+              });
+              if (r.ok) { div.remove(); } else { btn.textContent = "Error"; btn.disabled = false; }
+            });
+            el.appendChild(div);
+          }
+
+          // Leads — Reschedule link + Cancel button
+          for (const l of unschedLeads) {
+            const leadId = l.id || l.lead_id || "";
+            const href   = leadId ? `/crm/lead?id=${leadId}` : "/clients";
+            const div = document.createElement("div");
+            div.style.cssText = itemStyle;
+            div.innerHTML = `
+              <div><span style="font-weight:700;">${l.name || l.client_name || "Lead"}</span>
+              <span style="color:hsl(var(--muted-foreground));margin-left:6px;">job · unscheduled</span></div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <a href="${href}" style="${linkStyle}">Reschedule →</a>
+                <button style="${btnStyleCancel}" data-id="${leadId}" class="lead-cancel-btn">Cancel Job</button>
+              </div>`;
+            div.querySelector(".lead-cancel-btn").addEventListener("click", async (ev) => {
+              const btn = ev.currentTarget;
+              btn.disabled = true; btn.textContent = "Cancelling…";
+              const r = await fetch("/api/leads/status", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: btn.dataset.id, status: "Cancelled" }),
+              });
+              if (r.ok) { div.remove(); } else { btn.textContent = "Error"; btn.disabled = false; }
+            });
+            el.appendChild(div);
+          }
+        } catch (err) {
+          el.innerHTML = '<div style="font-size:12px;color:#7f1d1d;">Could not load review list: ' + err.message + '</div>';
+        }
+      }
+
+      loadReviewList();
+
+      // ── Shared toast ────────────────────────────────────────
+      let _toastTimer;
+      function showToast(msg, isError) {
+        const el = document.getElementById("settingsToast");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = isError ? "error show" : "show";
+        clearTimeout(_toastTimer);
+        _toastTimer = setTimeout(() => { el.className = ""; }, 3200);
+      }
+
+      // ── Notifications tab ───────────────────────────────────
+      async function loadNotifSettings() {
+        try {
+          const r = await fetch("/api/settings/notifications");
+          const d = await r.json();
+          if (!d.ok) return;
+          document.getElementById("notifSmsReminder").checked  = !!d.smsReminderEnabled;
+          document.getElementById("notifReviewEnabled").checked = !!d.reviewRequestEnabled;
+          document.getElementById("notifReviewDelay").value     = d.reviewDelayDays ?? 3;
+          document.getElementById("notifOverdueHours").value    = d.overdueHoursBefore ?? 0;
+          document.getElementById("notifCcOwner").checked       = !!d.ccOwnerEnabled;
+        } catch { /* skip */ }
+      }
+      loadNotifSettings();
+
+      document.getElementById("notifSaveBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("notifMsg");
+        msg.textContent = "Saving…"; msg.style.color = "";
+        try {
+          const r = await fetch("/api/settings/notifications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              smsReminderEnabled:   document.getElementById("notifSmsReminder").checked,
+              reviewRequestEnabled: document.getElementById("notifReviewEnabled").checked,
+              reviewDelayDays:      Number(document.getElementById("notifReviewDelay").value) || 3,
+              overdueHoursBefore:   Number(document.getElementById("notifOverdueHours").value) || 0,
+              ccOwnerEnabled:       document.getElementById("notifCcOwner").checked,
+            }),
+          });
+          const d = await r.json();
+          if (d.ok) { msg.textContent = ""; showToast("Notifications saved"); }
+          else { msg.textContent = "✗ " + (d.error || "Error"); msg.style.color = "#7f1d1d"; showToast("Save failed", true); }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d"; showToast("Save failed", true);
+        }
+      });
+
+      // ── QuickBooks tab ──────────────────────────────────────
+
+      // Show success / error flash if we just returned from an OAuth redirect
+      (function checkQbOAuthReturn() {
+        const sp = new URLSearchParams(window.location.search);
+        const flash = document.getElementById("qbFlashMsg");
+        if (!flash) return;
+        if (sp.get("qb_connected") === "1") {
+          flash.style.display = "";
+          flash.style.background = "#dcfce7";
+          flash.style.color = "#166534";
+          flash.textContent = "✓ QuickBooks connected successfully! Live sync is now active.";
+          // Scroll to billing tab and activate it
+          const billingTab = document.querySelector('[data-tab="billing"]');
+          if (billingTab) billingTab.click();
+          // Clean URL without reloading
+          history.replaceState({}, "", window.location.pathname + "?tab=billing");
+        } else if (sp.get("qb_error")) {
+          flash.style.display = "";
+          flash.style.background = "#fee2e2";
+          flash.style.color = "#7f1d1d";
+          flash.textContent = "✗ QuickBooks connection failed: " + decodeURIComponent(sp.get("qb_error"));
+          const billingTab = document.querySelector('[data-tab="billing"]');
+          if (billingTab) billingTab.click();
+          history.replaceState({}, "", window.location.pathname + "?tab=billing");
+        }
+      })();
+
+      async function loadQBStatus() {
+        try {
+          const r = await fetch("/api/settings/quickbooks");
+          const d = await r.json();
+          if (!d.ok) return;
+
+          const dot   = document.getElementById("qbDot");
+          const lbl   = document.getElementById("qbStatusLabel");
+          const disco = document.getElementById("qbDisconnectBtn");
+          const prov  = document.getElementById("qbProviderRow");
+
+          const oauthSection = document.getElementById("qbOAuthSection");
+          if (d.connected) {
+            dot.className = "dot-ok";
+            lbl.textContent = "Connected (OAuth active)" + (d.connectedAt ? " — " + new Date(d.connectedAt).toLocaleDateString() : "");
+            disco.style.display = "inline-flex";
+            prov.innerHTML = '<span class="dot-ok"></span> QuickBooks Online (' + (d.environment || "sandbox") + ') — live sync active';
+            if (oauthSection) oauthSection.style.display = "none";
+          } else if (d.credentialsSaved) {
+            dot.className = "dot-off";
+            lbl.textContent = "Credentials saved — click Connect to authorize with QuickBooks";
+            disco.style.display = "inline-flex";
+            prov.innerHTML = '<span class="dot-off"></span> QuickBooks Online (' + (d.environment || "sandbox") + ') — ready to authorize';
+            if (oauthSection) oauthSection.style.display = "";
+          } else {
+            dot.className = "dot-na";
+            lbl.textContent = "Not configured";
+            disco.style.display = "none";
+            prov.innerHTML = '<span class="dot-na"></span> Mock / Manual — no accounting system connected';
+            if (oauthSection) oauthSection.style.display = "none";
+          }
+
+          document.getElementById("qbRealmId").value    = d.realmId || "";
+          document.getElementById("qbEnvironment").value = d.environment || "sandbox";
+          document.getElementById("qbSyncExpenses").checked = !!d.autoSyncExpenses;
+          document.getElementById("qbSyncTime").checked     = !!d.autoSyncTime;
+        } catch { /* skip */ }
+      }
+      loadQBStatus();
+
+      document.getElementById("qbSaveBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("qbMsg");
+        msg.textContent = "Saving…"; msg.style.color = "";
+        const clientId     = document.getElementById("qbClientId").value.trim();
+        const clientSecret = document.getElementById("qbClientSecret").value.trim();
+        const realmId      = document.getElementById("qbRealmId").value.trim();
+        const environment  = document.getElementById("qbEnvironment").value;
+        try {
+          const r = await fetch("/api/settings/quickbooks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clientId, clientSecret, realmId, environment }),
+          });
+          const d = await r.json();
+          if (d.ok) {
+            msg.textContent = "";
+            document.getElementById("qbClientId").value = "";
+            document.getElementById("qbClientSecret").value = "";
+            showToast("QuickBooks credentials saved");
+            await loadQBStatus();
+          } else {
+            msg.textContent = "✗ " + (d.error || "Error");
+            msg.style.color = "#7f1d1d";
+            showToast("Save failed", true);
+          }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d";
+          showToast("Save failed", true);
+        }
+      });
+
+      document.getElementById("qbSaveTogglesBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("qbToggleMsg");
+        msg.textContent = "Saving…"; msg.style.color = "";
+        try {
+          const r = await fetch("/api/settings/quickbooks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              autoSyncExpenses: document.getElementById("qbSyncExpenses").checked,
+              autoSyncTime:     document.getElementById("qbSyncTime").checked,
+            }),
+          });
+          const d = await r.json();
+          if (d.ok) { msg.textContent = ""; showToast("Auto-sync settings saved"); }
+          else { msg.textContent = "✗ " + (d.error || "Error"); msg.style.color = "#7f1d1d"; showToast("Save failed", true); }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d"; showToast("Save failed", true);
+        }
+      });
+
+      document.getElementById("qbTestBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("qbMsg");
+        msg.textContent = "Testing connection…"; msg.style.color = "";
+        try {
+          const r = await fetch("/api/settings/quickbooks/test", { method: "POST" });
+          const d = await r.json();
+          msg.textContent = d.ok ? "✓ " + d.message : "✗ " + (d.error || "Connection failed");
+          msg.style.color = d.ok ? "#166534" : "#7f1d1d";
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d";
+        }
+      });
+
+      document.getElementById("qbDisconnectBtn").addEventListener("click", async () => {
+        if (!confirm("Disconnect QuickBooks? Credentials will be cleared.")) return;
+        const msg = document.getElementById("qbMsg");
+        msg.textContent = "Disconnecting…"; msg.style.color = "";
+        try {
+          const r = await fetch("/api/settings/quickbooks", { method: "DELETE" });
+          const d = await r.json();
+          msg.textContent = d.ok ? "✓ Disconnected." : "✗ " + (d.error || "Error");
+          msg.style.color = d.ok ? "#166534" : "#7f1d1d";
+          if (d.ok) await loadQBStatus();
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d";
+        }
+      });
+
+      // ── Staff & Access tab ──────────────────────────────────
+      async function loadStaffSettings() {
+        try {
+          const r = await fetch("/api/settings/staff");
+          const d = await r.json();
+          if (!d.ok) return;
+          document.getElementById("staffRequireApproval").checked = !!d.requireApproval;
+          const perms = d.defaultPermissions || [];
+          document.querySelectorAll(".perm-chip-cb").forEach(cb => {
+            cb.checked = perms.includes(cb.value);
+          });
+        } catch { /* skip */ }
+      }
+      loadStaffSettings();
+
+      document.getElementById("staffSaveBtn").addEventListener("click", async () => {
+        const msg = document.getElementById("staffMsg");
+        msg.textContent = "Saving…"; msg.style.color = "";
+        const defaultPermissions = Array.from(document.querySelectorAll(".perm-chip-cb:checked")).map(cb => cb.value);
+        const requireApproval    = document.getElementById("staffRequireApproval").checked;
+        try {
+          const r = await fetch("/api/settings/staff", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ defaultPermissions, requireApproval }),
+          });
+          const d = await r.json();
+          if (d.ok) { msg.textContent = ""; showToast("Staff settings saved"); }
+          else { msg.textContent = "✗ " + (d.error || "Error"); msg.style.color = "#7f1d1d"; showToast("Save failed", true); }
+        } catch (err) {
+          msg.textContent = "Error: " + err.message; msg.style.color = "#7f1d1d"; showToast("Save failed", true);
+        }
+      });
+
+    </script>
+  </body>
+</html>
