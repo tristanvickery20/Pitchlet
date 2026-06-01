@@ -1,0 +1,561 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dashboard &bull; Vickery CRM</title>
+  <link rel="icon" type="image/jpeg" href="/pages/img/crm-icon.jpg" />
+  <link rel="stylesheet" href="/pages/css/brand.css" />
+  <link rel="stylesheet" href="/pages/css/shell.css" />
+  <style>
+    .dash-section { margin-bottom: 28px; }
+
+    /* ── Filter chips ── */
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .fchip {
+      padding: 7px 16px;
+      border-radius: 99px;
+      border: 1.5px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: rgba(230,238,252,0.65);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+      font-family: inherit;
+    }
+    .fchip.active {
+      background: rgba(59,130,246,0.2);
+      border-color: rgba(96,165,250,0.5);
+      color: #93c5fd;
+    }
+    .fchip:hover:not(.active) { border-color: rgba(255,255,255,0.2); color: rgba(230,238,252,0.85); }
+
+    /* ── Today header ── */
+    .today-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .today-header-left { display: flex; flex-direction: column; gap: 2px; }
+    .today-label {
+      font-size: 11px; font-weight: 700; letter-spacing: .09em;
+      text-transform: uppercase; color: #60a5fa;
+    }
+    .today-date {
+      font-size: 20px; font-weight: 900; line-height: 1.1;
+    }
+    .today-meta { font-size: 13px; opacity: .6; }
+    .today-refresh {
+      font-size: 12px; opacity: .4; font-weight: 600;
+      background: none; border: none; color: inherit; cursor: pointer;
+      font-family: inherit; padding: 0;
+    }
+    .today-refresh:hover { opacity: .8; }
+
+    /* ── Overdue section ── */
+    .overdue-section {
+      background: rgba(251,113,133,0.08);
+      border: 1px solid rgba(251,113,133,0.25);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .overdue-title {
+      font-size: 11px; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: #fda4af; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .overdue-count-badge {
+      background: rgba(251,113,133,0.2);
+      border: 1px solid rgba(251,113,133,0.4);
+      border-radius: 99px;
+      padding: 1px 8px;
+      font-size: 11px; font-weight: 800; color: #fda4af;
+    }
+
+    /* ── Event/task rows ── */
+    .event-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .event-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      text-decoration: none; color: inherit;
+      transition: border-color .15s;
+    }
+    .event-row:hover { border-color: rgba(96,165,250,0.3); }
+    .event-row.overdue-row {
+      background: rgba(251,113,133,0.05);
+      border-color: rgba(251,113,133,0.15);
+    }
+    .event-row.task-row {
+      background: rgba(167,139,250,0.05);
+      border-color: rgba(167,139,250,0.12);
+    }
+
+    .ev-time {
+      flex: 0 0 44px;
+      font-size: 11px; font-weight: 700;
+      color: rgba(230,238,252,0.45);
+      text-align: right; white-space: nowrap;
+    }
+    .ev-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px;
+    }
+    .ev-mid { flex: 1; min-width: 0; }
+    .ev-name {
+      font-size: 14px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ev-sub { font-size: 12px; opacity: .55; margin-top: 1px; }
+    .ev-right { flex: 0 0 auto; text-align: right; }
+    .ev-badge {
+      display: inline-flex; align-items: center;
+      font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 99px;
+      white-space: nowrap;
+    }
+    .ev-val { font-size: 13px; font-weight: 700; margin-top: 2px; opacity: .8; }
+
+    /* type colors */
+    .dot-blue   { background: #60a5fa; }
+    .dot-green  { background: #4ade80; }
+    .dot-yellow { background: #fbbf24; }
+    .dot-red    { background: #fb7185; }
+    .dot-purple { background: #a78bfa; }
+    .dot-gray   { background: #94a3b8; }
+
+    .badge-job      { background: rgba(96,165,250,.12);  border: 1px solid rgba(96,165,250,.3);  color:#93c5fd; }
+    .badge-est      { background: rgba(251,191,36,.1);   border: 1px solid rgba(251,191,36,.25); color:#fcd34d; }
+    .badge-task     { background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.3); color:#c4b5fd; }
+    .badge-booking  { background: rgba(74,222,128,.1);   border: 1px solid rgba(74,222,128,.25); color:#86efac; }
+    .badge-overdue  { background: rgba(251,113,133,.15); border: 1px solid rgba(251,113,133,.3); color:#fda4af; }
+
+    /* ── Priority dots ── */
+    .priority-high   { color: #fb7185; }
+    .priority-medium { color: #fbbf24; }
+    .priority-low    { color: #4ade80; }
+
+    /* ── Week strip ── */
+    .week-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .week-strip::-webkit-scrollbar { display: none; }
+    .week-day {
+      flex: 0 0 auto;
+      min-width: 60px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      text-align: center;
+      cursor: pointer;
+      transition: all .15s;
+      user-select: none;
+    }
+    .week-day:hover { border-color: rgba(96,165,250,0.3); }
+    .week-day.active {
+      background: rgba(59,130,246,0.18);
+      border-color: rgba(96,165,250,0.45);
+    }
+    .week-day.today-marker {
+      border-color: rgba(96,165,250,0.35);
+    }
+    .wd-label { font-size: 11px; font-weight: 700; opacity: .5; text-transform: uppercase; letter-spacing: .06em; }
+    .wd-num { font-size: 18px; font-weight: 900; margin: 2px 0; }
+    .wd-counts { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+    .wd-pip {
+      font-size: 10px; font-weight: 700;
+      padding: 1px 5px; border-radius: 99px;
+    }
+    .wd-pip-ev  { background: rgba(96,165,250,.15);  color: #93c5fd; }
+    .wd-pip-task{ background: rgba(167,139,250,.15); color: #c4b5fd; }
+
+    .week-day-detail {
+      margin-top: 14px;
+      background: rgba(59,130,246,0.06);
+      border: 1px solid rgba(96,165,250,0.18);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .week-day-detail-title {
+      font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+      color: #60a5fa; margin-bottom: 12px;
+    }
+
+    /* ── KPI grid ── */
+    .kpi-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .kpi-cards { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .kpi-cards { grid-template-columns: 1fr; } }
+
+    .kpi-card2 {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      padding: 18px 20px 14px;
+      display: flex; flex-direction: column;
+    }
+    .kpi-card2 .card-title {
+      font-size: 11px; font-weight: 700; letter-spacing: .07em;
+      text-transform: uppercase; opacity: .55; margin-bottom: 12px;
+    }
+    .kpi-row {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); gap: 8px;
+    }
+    .kpi-row:last-child { border-bottom: none; }
+    .kpi-row-label { font-size: 13px; opacity: .7; }
+    .kpi-row-val { font-size: 18px; font-weight: 900; white-space: nowrap; }
+    .kpi-row-val.big { font-size: 22px; }
+    .card-view-link {
+      margin-top: 12px; font-size: 12px;
+      color: #60a5fa; text-decoration: none; opacity: .8;
+    }
+    .card-view-link:hover { opacity: 1; }
+
+    /* ── Status pills ── */
+    .spill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 99px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04);
+      white-space: nowrap;
+    }
+    .sd-blue   { border-color: rgba(96,165,250,.3);  background: rgba(96,165,250,.1);  color:#93c5fd; }
+    .sd-gray   { border-color: rgba(148,163,184,.2); background: rgba(148,163,184,.06); color:#94a3b8; }
+    .sd-yellow { border-color: rgba(251,191,36,.3);  background: rgba(251,191,36,.1);  color:#fcd34d; }
+    .sd-red    { border-color: rgba(251,113,133,.3); background: rgba(251,113,133,.1);  color:#fda4af; }
+
+    /* ── Recent activity ── */
+    .activity-list { display: flex; flex-direction: column; gap: 0; }
+    .activity-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+      text-decoration: none; color: inherit;
+    }
+    .activity-row:last-child { border-bottom: none; }
+    .act-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; background: #60a5fa; }
+    .act-name { flex: 1; font-size: 14px; font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .act-right { font-size: 12px; opacity: .55; white-space: nowrap; flex: 0 0 auto; }
+
+    .section-title {
+      font-size: 13px; font-weight: 700; letter-spacing: .05em;
+      text-transform: uppercase; opacity: .5; margin: 0 0 12px 2px;
+    }
+
+    .empty-strip {
+      padding: 18px; border-radius: 12px;
+      border: 1px dashed rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.35);
+      font-size: 13px; text-align: center;
+    }
+
+    .dash-two-col {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    }
+    @media (max-width: 700px) { .dash-two-col { grid-template-columns: 1fr; } }
+
+    #statusText { font-size: 12px; opacity: .45; }
+  </style>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vickery CRM" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar" id="sidebarMount"></div>
+    <main class="main-area">
+      <div class="main-content">
+
+        <!-- ═══ TODAY/THIS WEEK SECTION ═══ -->
+        <div class="dash-section">
+
+          <!-- Today header + refresh -->
+          <div class="today-header">
+            <div class="today-header-left">
+              <div class="today-label">Today</div>
+              <div class="today-date" id="todayDateDisplay">&mdash;</div>
+              <div class="today-meta" id="todayMeta">&mdash;</div>
+            </div>
+            <button class="today-refresh" id="refreshBtn" type="button">&#8635; Refresh</button>
+          </div>
+
+          <!-- Filter chips -->
+          <div class="filter-chips" id="filterChips">
+            <button class="fchip active" data-filter="all">All</button>
+            <button class="fchip" data-filter="jobs">Jobs</button>
+            <button class="fchip" data-filter="estimates">Estimates</button>
+            <button class="fchip" data-filter="tasks">Tasks</button>
+          </div>
+
+          <!-- Overdue section -->
+          <div class="overdue-section" id="overdueSection" style="display:none;">
+            <div class="overdue-title">
+              Overdue
+              <span class="overdue-count-badge" id="overdueCountBadge">0</span>
+            </div>
+            <div class="event-list" id="overdueList"></div>
+          </div>
+
+          <!-- Timed events (today's schedule) -->
+          <div style="margin-bottom:14px;">
+            <div class="section-title">Today's Schedule</div>
+            <div class="event-list" id="timedEventsList">
+              <div class="empty-strip">Loading&hellip;</div>
+            </div>
+          </div>
+
+          <!-- Unscheduled tasks -->
+          <div id="unscheduledSection" style="margin-bottom:14px;">
+            <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;">
+              <span>Open Tasks</span>
+              <button onclick="window.VE_QuickAdd&&window.VE_QuickAdd.open()" style="font-size:12px;font-weight:700;color:#60a5fa;background:none;border:none;cursor:pointer;font-family:inherit;padding:0;">+ Add Task</button>
+            </div>
+            <div class="event-list" id="unscheduledList"></div>
+          </div>
+
+        </div>
+
+        <!-- ═══ THIS WEEK STRIP ═══ -->
+        <div class="dash-section">
+          <div class="section-title">This Week</div>
+          <div class="week-strip" id="weekStrip"></div>
+          <div id="weekDayDetail" style="display:none;"></div>
+        </div>
+
+        <!-- ═══ KPI CARDS ═══ -->
+        <div class="dash-section">
+          <div class="kpi-cards">
+
+            <div class="kpi-card2">
+              <div class="card-title">Pipeline</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Total leads</span>
+                <span class="kpi-row-val big" id="pipTotal">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Awaiting approval</span>
+                <span class="kpi-row-val" id="pipAwaiting">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Active</span>
+                <span class="kpi-row-val" id="pipActive">&mdash;</span>
+              </div>
+              <a class="card-view-link" href="/clients">View all &rarr;</a>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Money (7 days)</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Quoted</span>
+                <span class="kpi-row-val" id="monQuoted">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Invoiced</span>
+                <span class="kpi-row-val" id="monInvoiced">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Paid</span>
+                <span class="kpi-row-val" id="monPaid">&mdash;</span>
+              </div>
+              <a class="card-view-link" href="/invoices">View invoices &rarr;</a>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Operations</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Scheduled (7 days)</span>
+                <span class="kpi-row-val big" id="opsSched">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Overdue</span>
+                <span class="kpi-row-val" id="opsOverdue">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Unassigned</span>
+                <span class="kpi-row-val" id="opsUnassigned">&mdash;</span>
+              </div>
+              <a class="card-view-link" href="/clients?status=scheduled">View scheduled &rarr;</a>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Closeout</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Completed (7 days)</span>
+                <span class="kpi-row-val big" id="clsComp">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Invoiced, not paid</span>
+                <span class="kpi-row-val" id="clsUnpaid">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Closed (30 days)</span>
+                <span class="kpi-row-val" id="clsClosed">&mdash;</span>
+              </div>
+              <a class="card-view-link" href="/clients">View pipeline &rarr;</a>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Bonus Tracker</div>
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,0.35);margin-bottom:6px;">This Payroll Period</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Earned (jobs)</span>
+                <span class="kpi-row-val big" id="bonusEarnedPeriod" style="color:#4ade80;">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Bonus liability</span>
+                <span class="kpi-row-val big" id="bonusLiabilityPeriod" style="color:#4ade80;">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Pending quality window</span>
+                <span class="kpi-row-val" id="bonusPendingPeriod" style="color:#fcd34d;">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Margin failures</span>
+                <span class="kpi-row-val" id="bonusMarginFailPeriod">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Doc/compliance failures</span>
+                <span class="kpi-row-val" id="bonusDocFailPeriod">&mdash;</span>
+              </div>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,0.35);margin-bottom:6px;">All-Time</div>
+                <div class="kpi-row">
+                  <span class="kpi-row-label">Earned (jobs)</span>
+                  <span class="kpi-row-val" id="bonusEarned" style="color:#4ade80;">&mdash;</span>
+                </div>
+                <div class="kpi-row">
+                  <span class="kpi-row-label">Total bonus accrued</span>
+                  <span class="kpi-row-val" id="bonusLiability" style="color:#4ade80;">&mdash;</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ═══ FINANCIALS ═══ -->
+        <div class="dash-section" id="financialsSection">
+          <div class="section-title">Financials</div>
+          <div class="kpi-cards" id="financialCards">
+            <div class="kpi-card2">
+              <div class="card-title">Accounts Receivable</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Open AR</span>
+                <span class="kpi-row-val big" id="finOpenAR">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Invoiced this month</span>
+                <span class="kpi-row-val" id="finInvoicedMonth">&mdash;</span>
+              </div>
+              <a class="card-view-link" href="/invoices">View invoices &rarr;</a>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Cash Collected</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">This month</span>
+                <span class="kpi-row-val big" id="finCollectedMonth">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Year to date</span>
+                <span class="kpi-row-val" id="finCollectedYTD">&mdash;</span>
+              </div>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Aging (Open AR)</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">Current (0–29 days)</span>
+                <span class="kpi-row-val" id="finAge0">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">30–59 days</span>
+                <span class="kpi-row-val" id="finAge30">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">60–89 days</span>
+                <span class="kpi-row-val" id="finAge60">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">90+ days</span>
+                <span class="kpi-row-val" id="finAge90" style="color:#fda4af;">&mdash;</span>
+              </div>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Data Source</div>
+              <div class="kpi-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+                <span class="kpi-row-label">Provider</span>
+                <span id="finProvider" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#60a5fa;">&mdash;</span>
+              </div>
+              <div style="margin-top:12px;font-size:11px;opacity:.45;line-height:1.5;">
+                Financials computed from the active accounting provider. Connect QuickBooks to pull live data.
+              </div>
+            </div>
+
+            <div class="kpi-card2">
+              <div class="card-title">Profit Share (YTD)</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:10px;">Estimated — verify tiers against Exhibit A</div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">YTD Adj. Net Profit</span>
+                <span class="kpi-row-val big" id="psANP">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">YTD Invoiced Revenue</span>
+                <span class="kpi-row-val" id="psCollected">&mdash;</span>
+              </div>
+              <div class="kpi-row">
+                <span class="kpi-row-label">YTD Direct Cost</span>
+                <span class="kpi-row-val" id="psCost">&mdash;</span>
+              </div>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+                <div class="kpi-row">
+                  <span class="kpi-row-label" style="font-weight:700;">Projected Tier</span>
+                  <span class="kpi-row-val big" id="psTier" style="color:#60a5fa;">&mdash;</span>
+                </div>
+                <div class="kpi-row">
+                  <span class="kpi-row-label" style="font-weight:700;">Est. Annual Share</span>
+                  <span class="kpi-row-val big" id="psAmount" style="color:#4ade80;">&mdash;</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ RECENT ACTIVITY ═══ -->
+        <div class="dash-section">
+          <div class="section-title">Recent Activity</div>
+          <div class="activity-list" id="activityList">
+            <div class="empty-strip">Loading&hellip;</div>
+          </div>
+        </div>
+
+        <div style="font-size:12px;opacity:.3;text-align:right;margin-top:-16px;" id="statusText"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/pages/js/crm-dashboard.js"></script>
+  <script src="/pages/js/shell.js"></script>
+</body>
+</html>
