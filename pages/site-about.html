@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About &mdash; Vickery Electric</title>
+  <meta name="description" content="Vickery Electric is a licensed electrical contractor based in Southeast Texas. Learn about our team, our Master Electrician of Record, and our commitment to honest, quality work." />
+  <meta name="robots" content="index, follow" />
+  <script>!function(){var t=localStorage.getItem("theme");if(t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}();</script>
+  <link rel="stylesheet" href="/pages/css/brand.css" />
+  <style>
+    .about-content {
+      max-width: 700px;
+    }
+    .about-content p {
+      font-size: 16px;
+      color: hsl(var(--muted-foreground));
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+    .values-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+      margin: 32px 0 40px;
+    }
+    .value-card {
+      background: white;
+      border: 1px solid hsl(var(--border));
+      border-radius: 16px;
+      padding: 22px 20px;
+      box-shadow: 0 1px 3px hsl(var(--primary) / 0.04);
+    }
+    .value-card .value-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: hsl(var(--foreground));
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .value-card .vi {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      color: hsl(var(--primary));
+    }
+    .value-card .vi svg { display: block; }
+    .value-card p {
+      font-size: 14px;
+      color: hsl(var(--muted-foreground));
+      line-height: 1.5;
+      margin-bottom: 0;
+    }
+    .cta-row {
+      margin-top: 16px;
+    }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 14px 28px;
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-foreground));
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      border-radius: 14px;
+      text-decoration: none;
+      transition: all .15s;
+      box-shadow: 0 4px 14px hsl(var(--primary) / 0.24);
+    }
+    .cta-btn:hover {
+      background: hsl(var(--primary) / 0.9);
+      transform: translateY(-1px);
+    }
+    .nav-btn-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px;
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-foreground));
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .nav-btn-link:hover { background: hsl(var(--primary) / 0.9); }
+    .site-footer {
+      border-top: 1px solid hsl(var(--border));
+      padding: 20px 24px;
+      text-align: center;
+      font-size: 13px;
+      color: hsl(var(--muted-foreground));
+    }
+    .site-footer a { color: hsl(var(--muted-foreground)); text-decoration: none; }
+    .site-footer a:hover { color: hsl(var(--primary)); }
+    .staff-login-badge { display: inline-block; vertical-align: middle; text-decoration: none; }
+    .staff-login-badge img { height: 32px; width: auto; vertical-align: middle; display: inline-block; transform: rotate(90deg); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="/" class="nav-logo-link">
+        <img src="/pages/img/header-logo-light.png" alt="Vickery Electric" class="logo-img">
+      </a>
+      <div class="nav-menu-wrap">
+        <button class="nav-menu-btn" id="navMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="navDropdown">
+          <span>Menu</span>
+          <svg class="nav-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2 4 6 8 10 4"/></svg>
+        </button>
+        <nav class="nav-dropdown" id="navDropdown" aria-label="Site navigation">
+          <a class="nav-link" href="/" data-page="home">Home</a>
+          <a class="nav-link" href="/services" data-page="services">Services</a>
+          <a class="nav-link" href="/service-area" data-page="service-area">Service Area</a>
+          <a class="nav-link" href="/why-vickery" data-page="why-vickery">Why Vickery</a>
+          <a class="nav-link" href="/reviews" data-page="reviews">Reviews</a>
+          <a class="nav-link" href="/financing" data-page="financing">Financing</a>
+          <a class="nav-link" href="/referral" data-page="referral">Refer a Friend</a>
+          <a class="nav-link" href="/contact" data-page="contact">Contact</a>
+          <div class="nav-dropdown-divider"></div>
+          <a class="nav-cta-link cta-btn" href="/quote">Get a Free Instant Quote <img class="sword-icon" src="/pages/img/sword-light.png" aria-hidden="true" alt=""></a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="about-content">
+      <h1>About Vickery Electric</h1>
+
+      <p>Vickery Electric is a licensed electrical contractor serving Southeast Texas. We built this company around one simple idea: customers deserve to know exactly what they're paying before any work begins.</p>
+
+      <p>That's why every job starts with an upfront quote — generated instantly online, no phone tag required. When we arrive on site, the price is already agreed upon. No surprises at invoice time.</p>
+
+      <h2>How We Work</h2>
+
+      <div class="values-grid">
+        <div class="value-card">
+          <div class="value-title"><span class="vi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></span> Process-Driven</div>
+          <p>Every job is documented from first contact to final invoice. You get a clear record of what was done and why.</p>
+        </div>
+        <div class="value-card">
+          <div class="value-title"><span class="vi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span> Upfront Pricing</div>
+          <p>Quote before we come, not after. Our instant quote tool gives you a real number in minutes, not days.</p>
+        </div>
+        <div class="value-card">
+          <div class="value-title"><span class="vi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span> Licensed &amp; Insured</div>
+          <p>Fully licensed with the state of Texas and properly insured on every job. We do it right or we make it right.</p>
+        </div>
+        <div class="value-card">
+          <div class="value-title"><span class="vi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> Professional Documentation</div>
+          <p>Every visit is logged. You receive a summary of work completed, materials used, and photos when applicable.</p>
+        </div>
+      </div>
+
+      <p>We serve homeowners, landlords, and small business owners across Southeast Texas. If you're ready to get started, get a free instant quote below.</p>
+
+      <div class="cta-row">
+        <a class="cta-btn" href="/quote">Get a Free Instant Quote <img class="sword-icon" src="/pages/img/sword-light.png" aria-hidden="true" alt=""></a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    &copy; 2025 Vickery Electric &nbsp;&middot;&nbsp;
+    <a href="/contact" style="display:inline-flex;align-items:center;vertical-align:middle;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a> &nbsp;&middot;&nbsp;
+    <a href="/login" class="staff-login-badge" title="Staff Login">
+      <img src="/pages/img/staff.png" alt="Staff Login">
+    </a>
+  </footer>
+
+  <script src="/pages/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1189 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Vickery Electric brand palette
+     Primary  — deep royal blue  #1e45c0  hsl(227 73% 43%)
+     Accent   — bright gradient blue #2d6ae0  hsl(219 75% 53%)
+     Dark bg  — navy  #0f1e4a
+  */
+  --background: 216 33% 97%;
+  --foreground: 222 55% 10%;
+  --primary: 227 73% 38%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 216 40% 93%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 216 30% 94%;
+  --muted-foreground: 220 18% 46%;
+  --accent: 219 78% 54%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --border: 218 30% 88%;
+  --input: 218 30% 88%;
+  --ring: 219 78% 54%;
+  --radius: 0.75rem;
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  /* Brand-specific extras */
+  --brand-blue-dark: 227 73% 28%;
+  --brand-blue-mid:  227 73% 38%;
+  --brand-blue-light: 219 78% 54%;
+  --brand-gray: 220 10% 44%;
+}
+
+/* iOS scaling fixes */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  color: hsl(var(--foreground));
+  background: linear-gradient(
+    135deg,
+    hsl(var(--background)),
+    hsl(210 60% 95% / 0.5),
+    hsl(230 60% 95% / 0.3)
+  );
+  min-height: 100vh;
+  padding: 0;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* ========== Light header/nav (legacy pages) ========== */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid hsl(var(--border));
+  height: 64px;
+  display: flex;
+  align-items: center;
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+
+/* Scrolled state — header becomes more transparent so page content bleeds through */
+.app-header.is-scrolled {
+  background: rgba(255, 255, 255, 0.50);
+  border-bottom-color: hsl(var(--border) / 0.5);
+}
+
+.header-inner {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ── Vickery Electric text logo — matches new brand identity ───────────────── */
+/*    VICKERY: Barlow Condensed 800, dark charcoal #242d3c                     */
+/*    ELECTRIC: Barlow Condensed 700, steel blue #3a7bc8, flanking dash rules  */
+
+.ve-logo {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  user-select: none;
+  line-height: 1;
+}
+
+/* Bolt removed from new brand — hidden if still in markup */
+.ve-logo-bolt { display: none; }
+
+.ve-logo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1;
+}
+
+/* "VICKERY" — heavy condensed dark charcoal */
+.ve-logo-name {
+  font-family: 'Barlow Condensed', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #242d3c;
+  background: none;
+  -webkit-text-fill-color: #242d3c;
+  background-clip: unset;
+  text-transform: uppercase;
+}
+
+/* "ELECTRIC" — steel blue with flanking horizontal rules */
+.ve-logo-sub {
+  font-family: 'Barlow Condensed', 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #3a7bc8;
+  text-transform: uppercase;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ve-logo-sub::before,
+.ve-logo-sub::after {
+  content: '';
+  flex: 0 0 12px;
+  height: 1.5px;
+  background: currentColor;
+  display: block;
+  opacity: 0.85;
+}
+
+/* Large variant (login page) */
+.ve-logo-lg .ve-logo-name { font-size: 32px; }
+.ve-logo-lg .ve-logo-sub  { font-size: 12px; gap: 7px; }
+.ve-logo-lg .ve-logo-sub::before,
+.ve-logo-lg .ve-logo-sub::after { flex: 0 0 18px; }
+
+/* Small variant (sidebar) */
+.ve-logo-sm .ve-logo-name { font-size: 15px; }
+.ve-logo-sm .ve-logo-sub  { font-size: 7.5px; gap: 4px; }
+.ve-logo-sm .ve-logo-sub::before,
+.ve-logo-sm .ve-logo-sub::after { flex: 0 0 8px; }
+
+/* Dark-background variant — VICKERY goes white, ELECTRIC same blue */
+.ve-logo-dark .ve-logo-name {
+  color: #f0f4ff;
+  -webkit-text-fill-color: #f0f4ff;
+  background: none;
+}
+.ve-logo-dark .ve-logo-sub { color: #5a9de0; }
+
+/* Real logo image (JPEG) used on light-background headers */
+.logo-img {
+  height: 36px;
+  width: auto;
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.logo-img-lg {
+  height: 52px;
+  margin-bottom: 1rem;
+}
+
+/* Legacy img class no longer needed */
+.header-logo { display: none; }
+
+.header-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+  letter-spacing: -0.01em;
+}
+
+/* ── Logo link ────────────────────────────────────────────────────────── */
+.nav-logo-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+/* ── Dropdown nav ─────────────────────────────────────────────────────── */
+.nav-menu-wrap {
+  position: relative;
+}
+
+.nav-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: hsl(var(--foreground));
+  color: #fff;
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: background 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+}
+
+.nav-menu-btn:hover {
+  background: hsl(var(--brand-blue-dark));
+  box-shadow: 0 4px 14px hsl(var(--primary) / 0.28);
+}
+
+.nav-chevron {
+  transition: transform 0.22s ease;
+  flex-shrink: 0;
+}
+
+.nav-menu-btn[aria-expanded="true"] .nav-chevron {
+  transform: rotate(180deg);
+}
+
+.nav-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  background: #fff;
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.05);
+  min-width: 230px;
+  padding: 8px;
+  display: none;
+  z-index: 200;
+}
+
+.nav-dropdown.is-open {
+  display: block;
+}
+
+.nav-link {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  text-decoration: none;
+  padding: 11px 14px;
+  border-radius: 8px;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap;
+}
+
+.nav-link:hover {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.06);
+}
+
+.nav-link.active {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.08);
+  font-weight: 600;
+}
+
+.nav-dropdown-divider {
+  height: 1px;
+  background: hsl(var(--border));
+  margin: 6px 0;
+}
+
+.nav-cta-link {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: 10px !important;
+  font-size: 14px;
+  padding: 12px 16px !important;
+  margin-top: 2px;
+  box-sizing: border-box;
+  text-decoration: none;
+  position: relative;
+}
+
+/* ── Nav btn (CRM sidebar, kept for internal pages) ─────────────────── */
+.nav-btn {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.nav-btn:hover {
+  background: hsl(var(--primary) / 0.9);
+}
+
+/* ── CTA button — clean brand blue with electric click animation ────────── */
+.cta-btn,
+.nav-btn-link,
+.service-cta,
+.nav-btn,
+a.cta {
+  position: relative !important;
+  background: hsl(var(--primary)) !important;
+  color: #fff !important;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.15s !important;
+}
+
+.cta-btn:hover,
+.nav-btn-link:hover,
+.service-cta:hover,
+.nav-btn:hover,
+a.cta:hover {
+  background: hsl(var(--brand-blue-dark)) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 22px hsl(var(--primary) / 0.38) !important;
+}
+
+/* ── Sword icon (PNG image replacing → arrows) ──────────────────────────── */
+img.sword-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  transform: rotate(-90deg);
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  margin-left: 4px;
+  pointer-events: none;
+}
+/* Dark-mode automatic swap — covers dynamically injected icons */
+html.dark img.sword-icon {
+  content: url('/pages/img/sword-dark-mode.png');
+}
+
+/* ── Electric flicker — injected child span, no transition interference ──── */
+/* The burst span is appended via JS on click; it has its own animation and   */
+/* no transition, so the flicker is sharp and instantaneous.                   */
+.elec-burst {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  animation: electricBurst 0.72s linear forwards;
+}
+
+@keyframes electricBurst {
+  0%   { box-shadow: none; }
+  6%   { box-shadow: 0 0 0 3px rgba(160,235,255,0.5),
+                     0 0 18px 9px rgba(120,225,255,0.95),
+                     0 0 36px 18px rgba(80,180,255,0.55); }
+  13%  { box-shadow: none; }
+  25%  { box-shadow: 0 0 0 3px rgba(190,245,255,0.65),
+                     0 0 24px 11px rgba(155,235,255,1.0),
+                     0 0 50px 24px rgba(80,185,255,0.65); }
+  35%  { box-shadow: none; }
+  47%  { box-shadow: 0 0 0 2px rgba(160,235,255,0.4),
+                     0 0 20px 9px rgba(145,228,255,0.8),
+                     0 0 40px 19px rgba(80,178,255,0.4); }
+  60%  { box-shadow: none; }
+  74%  { box-shadow: 0 0 14px 6px rgba(130,222,255,0.45),
+                     0 0 28px 12px rgba(80,172,255,0.22); }
+  90%  { box-shadow: none; }
+  100% { box-shadow: none; }
+}
+
+/* ── Brand accent word ──────────────────────────────────────────────────── */
+/* Wrap a key word in <span class="accent-word"> to tint it brand blue.      */
+.accent-word {
+  color: hsl(var(--primary));
+}
+
+/* ── Section spark-gap divider ──────────────────────────────────────────── */
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0;
+  padding: 0 4px;
+}
+
+.section-divider::before,
+.section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to var(--div-dir, right),
+    transparent, hsl(var(--border)), transparent);
+}
+
+.section-divider::before { --div-dir: right; }
+.section-divider::after  { --div-dir: left; }
+
+.section-divider-icon {
+  width: 20px;
+  height: 30px;
+  object-fit: contain;
+  opacity: 0.18;
+  flex-shrink: 0;
+}
+
+/* ── Benefit / service cards — blue left accent on hover ─────────────── */
+.benefit-card {
+  border-left: 3px solid transparent;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.benefit-card:hover {
+  border-left-color: hsl(var(--primary));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   FOOTER — matches page background, rebuilt by wireFooter() in site.js
+   ═══════════════════════════════════════════════════════════════════════════ */
+.site-footer {
+  position: relative;
+  border-top: 1px solid hsl(var(--border));
+}
+.site-footer::after { display: none !important; }
+
+.footer-body {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 32px 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 40px;
+  align-items: center;
+}
+@media (max-width: 520px) {
+  .footer-body {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 36px 24px 24px;
+  }
+  .footer-crm-col { justify-content: flex-start; }
+}
+
+.footer-section-head {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 20px;
+}
+
+.footer-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.footer-contact-row:hover { color: hsl(var(--primary)); }
+.footer-contact-row:last-of-type { margin-bottom: 0; }
+
+.footer-icon-ring {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: hsl(var(--primary) / 0.08);
+  border: 1px solid hsl(var(--primary) / 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: hsl(var(--primary));
+  flex-shrink: 0;
+}
+
+.footer-hours-table {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 28px;
+  font-size: 14px;
+}
+.footer-hours-day    { color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.footer-hours-time   { color: hsl(var(--foreground)); text-align: right; }
+.footer-hours-closed { color: hsl(var(--muted-foreground)); text-align: right; font-style: italic; }
+
+.footer-bottom-bar {
+  border-top: 1px solid hsl(var(--border));
+  padding: 14px 32px;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground) / 0.7);
+  letter-spacing: 0.02em;
+}
+@media (max-width: 640px) { .footer-bottom-bar { padding: 14px 24px; } }
+
+/* CRM staff column — 3rd grid cell */
+.footer-crm-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.footer-crm-link {
+  display: block;
+  opacity: 0.60;
+  transition: opacity 0.22s;
+}
+.footer-crm-link:hover { opacity: 0.90; }
+
+.footer-crm-staff {
+  height: 120px;
+  width: auto;
+  display: block;
+  opacity: 0.70;
+}
+html.dark .footer-crm-staff {
+  opacity: 0.80;
+}
+
+/* ── Theme toggle — pill button in nav dropdown ─────────────────────────── */
+.nav-theme-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 14px 10px;
+}
+
+/* Pill button — matches the Menu pill style */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 100px;
+  border: 1.5px solid hsl(var(--border));
+  background: transparent;
+  color: hsl(var(--foreground));
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, color 0.18s;
+  white-space: nowrap;
+}
+.theme-toggle::after { display: none; }   /* remove old sliding knob */
+.theme-toggle:hover {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.07);
+  color: hsl(var(--primary));
+}
+html.dark .theme-toggle {
+  border-color: hsl(var(--border));
+  background: transparent;
+  color: hsl(var(--foreground));
+}
+html.dark .theme-toggle:hover {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+}
+
+/* ========== Base typography / layout ========== */
+.main-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  width: 100%;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+}
+
+h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  letter-spacing: -0.01em;
+  margin-top: 32px;
+  margin-bottom: 16px;
+}
+
+.status-text {
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 20px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+@media (max-width: 768px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+}
+
+.kpi-card {
+  background: white;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  padding: 20px 24px;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px hsl(var(--primary) / 0.04);
+}
+
+.kpi-card:hover {
+  box-shadow: 0 4px 12px hsl(var(--primary) / 0.08);
+  border-color: hsl(var(--primary) / 0.2);
+}
+
+.kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 800;
+  color: hsl(var(--primary));
+}
+
+.kpi-desc {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  margin-top: 4px;
+}
+
+.data-table-wrap {
+  background: white;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px hsl(var(--primary) / 0.04);
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+th {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--secondary));
+  text-align: left;
+  padding: 12px 16px;
+  white-space: nowrap;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+td {
+  padding: 12px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid hsl(var(--border) / 0.6);
+  color: hsl(var(--foreground));
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+tr:hover td {
+  background: hsl(var(--primary) / 0.02);
+}
+
+/* IMPORTANT: iOS input zoom fix => 16px */
+input, select, textarea {
+  font-family: var(--font-body);
+  font-size: 16px;
+  padding: 12px 14px;
+  border: 1px solid hsl(var(--input));
+  border-radius: 12px;
+  color: hsl(var(--foreground));
+  background: white;
+  transition: all 0.15s ease;
+  outline: none;
+  width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: hsl(var(--accent));
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15);
+}
+
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+button {
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 700;
+  font-size: 16px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 14px;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 10px hsl(var(--primary) / 0.22);
+}
+
+.btn-primary:hover {
+  background: hsl(var(--primary) / 0.9);
+  box-shadow: 0 6px 18px hsl(var(--primary) / 0.26);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: white;
+  color: hsl(var(--primary));
+  font-weight: 800;
+  font-size: 16px;
+  padding: 12px 18px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  transition: all 0.15s ease;
+}
+
+.btn-outline:hover {
+  border-color: hsl(var(--primary) / 0.3);
+  background: hsl(var(--primary) / 0.04);
+}
+
+.form-card {
+  background: white;
+  border: 1px solid hsl(var(--border));
+  border-radius: 20px;
+  padding: 32px;
+  max-width: 560px;
+  box-shadow: 0 1px 3px hsl(var(--primary) / 0.04);
+}
+
+.form-group { margin-bottom: 20px; }
+
+.form-label {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  margin-bottom: 8px;
+}
+
+.muted { color: hsl(var(--muted-foreground)); font-size: 14px; }
+.small { font-size: 12px; }
+.warn { color: hsl(28 90% 45%); font-size: 12px; font-weight: 600; }
+
+.row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row-actions button {
+  font-size: 14px;
+  padding: 8px 14px;
+  background: hsl(var(--primary));
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.row-actions button:hover {
+  background: hsl(var(--primary) / 0.85);
+}
+
+td input, td select {
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  min-width: 110px;
+}
+
+td input[type="number"] {
+  min-width: 90px;
+  width: 96px;
+}
+
+td input[type="datetime-local"] {
+  min-width: 190px;
+}
+
+.page-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.date-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.date-filter span {
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+  font-weight: 600;
+}
+
+.success-msg {
+  color: hsl(142 72% 35%);
+  font-weight: 600;
+}
+
+/* ========== DARK CRM OVERRIDES (when inside .app-shell) ==========
+   This is the key: any page using app-shell will look like invoices.
+================================================================== */
+
+.app-shell {
+  background: #0c1535;
+}
+
+/* Kill the light gradient + force readable defaults */
+.app-shell,
+.app-shell * {
+  -webkit-font-smoothing: antialiased;
+}
+
+body:has(.app-shell) {
+  background: #0c1535;
+  color: hsl(220 60% 93%);
+}
+
+/* Headings inside CRM */
+.app-shell h1,
+.app-shell h2 {
+  color: white;
+}
+
+/* Muted text inside CRM */
+.app-shell .status-text,
+.app-shell .muted,
+.app-shell .date-filter span {
+  color: hsl(210 18% 68%);
+}
+
+/* Make “empty states” readable (your “No clients yet.” issue) */
+.app-shell .empty,
+.app-shell .empty-state,
+.app-shell .empty-text,
+.app-shell .muted.small,
+.app-shell p {
+  color: hsl(210 18% 72%);
+}
+
+/* Cards/table wrappers inside CRM become dark */
+.app-shell .kpi-card,
+.app-shell .data-table-wrap,
+.app-shell .form-card {
+  background: hsl(222 47% 12%);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 12px 34px rgba(0,0,0,0.35);
+}
+
+/* KPI label/value style closer to invoices */
+.app-shell .kpi-label {
+  color: hsl(210 15% 60%);
+}
+.app-shell .kpi-value {
+  color: white;
+}
+
+/* Table header/body in dark mode */
+.app-shell th {
+  background: rgba(255,255,255,0.04);
+  color: hsl(210 18% 70%);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.app-shell td {
+  color: hsl(210 40% 92%);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.app-shell tr:hover td {
+  background: rgba(255,255,255,0.03);
+}
+
+/* Inputs in dark mode (and keep 16px font) */
+.app-shell input,
+.app-shell select,
+.app-shell textarea {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.92);
+}
+.app-shell input::placeholder,
+.app-shell textarea::placeholder {
+  color: rgba(255,255,255,0.45);
+}
+.app-shell input:focus,
+.app-shell select:focus,
+.app-shell textarea:focus {
+  border-color: hsl(var(--accent));
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
+}
+
+/* Buttons in dark mode to match invoices scale */
+.app-shell .btn-outline {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.88);
+  box-shadow: 0 10px 26px rgba(0,0,0,.25);
+}
+.app-shell .btn-outline:hover {
+  background: rgba(255,255,255,0.06);
+}
+
+.app-shell .btn-primary {
+  background: hsl(var(--accent));
+  box-shadow: 0 10px 26px rgba(0,0,0,.30);
+}
+.app-shell .btn-primary:hover {
+  filter: brightness(1.05);
+}
+
+/* Mobile density tweaks */
+@media (max-width: 900px) {
+  table { font-size: 14px; }
+  td, th { padding: 10px 12px; }
+  .main-content { padding: 20px 16px; }
+  h1 { font-size: 26px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DARK MODE — matte steel palette
+   Applied via: html.dark  (JS-controlled, respects prefers-color-scheme)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Dark CSS variable overrides */
+html.dark {
+  /* Matte steel-gray palette — darker silver, no gloss */
+  --background:          220 10% 12%;   /* #1a1e24  dark slate   */
+  --foreground:          210 18% 87%;   /* #d3dae4  cool silver  */
+  --primary:             219 74% 60%;   /* #3d82f5  brighter blue for contrast */
+  --primary-foreground:  0   0%  100%;
+  --secondary:           220 10% 17%;   /* #242933  panel bg     */
+  --secondary-foreground:210 18% 87%;
+  --muted:               220 10% 15%;   /* #212630  subtle bg    */
+  --muted-foreground:    220 12% 54%;   /* #7e8da0  dimmed text  */
+  --accent:              219 74% 60%;
+  --accent-foreground:   0   0%  100%;
+  --destructive:         0   80% 65%;
+  --border:              220 10% 22%;   /* #303844  separator    */
+  --input:               220 10% 22%;
+  --ring:                219 74% 60%;
+  --brand-blue-dark:     227 73% 45%;
+  --brand-blue-mid:      227 73% 50%;
+  --brand-blue-light:    219 74% 62%;
+}
+
+/* ── Body — flat matte dark, no gradient in dark mode ────────────────────── */
+html.dark body {
+  background: hsl(220 10% 11%);
+  color: hsl(var(--foreground));
+}
+
+/* ── Header ───────────────────────────────────────────────────────────────── */
+html.dark .app-header {
+  background: rgba(18, 22, 28, 0.92);
+  border-bottom-color: hsl(var(--border));
+}
+html.dark .app-header.is-scrolled {
+  background: rgba(18, 22, 28, 0.55);
+  border-bottom-color: hsl(var(--border) / 0.4);
+}
+
+/* ── Text logo ────────────────────────────────────────────────────────────── */
+html.dark .ve-logo-name {
+  color: hsl(210 18% 87%);
+  -webkit-text-fill-color: hsl(210 18% 87%);
+}
+html.dark .ve-logo-sub  { color: hsl(var(--brand-blue-light)); }
+
+/* ── Nav Menu pill button ────────────────────────────────────────────────── */
+html.dark .nav-menu-btn {
+  background: hsl(220 10% 20%);
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+}
+html.dark .nav-menu-btn:hover {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: #fff;
+  box-shadow: 0 4px 14px hsl(var(--primary) / 0.35);
+}
+
+/* ── Dropdown panel ──────────────────────────────────────────────────────── */
+html.dark .nav-dropdown {
+  background: hsl(220 10% 15%);
+  border-color: hsl(var(--border));
+  box-shadow: 0 8px 40px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.25);
+}
+html.dark .nav-dropdown-divider {
+  background: hsl(var(--border));
+}
+html.dark .nav-link {
+  color: hsl(var(--foreground));
+}
+html.dark .nav-link:hover {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.12);
+}
+html.dark .nav-link.active {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.15);
+}
+
+/* ── Theme toggle button — defined above near .nav-theme-row ─────────────── */
+
+/* ── Cards with hardcoded white background ───────────────────────────────── */
+html.dark .benefit-card,
+html.dark .card,
+html.dark .q-card,
+html.dark .info-card,
+html.dark .service-card,
+html.dark .review-card,
+html.dark .why-card,
+html.dark .zone-card,
+html.dark .fin-card,
+html.dark .faq-item,
+html.dark .step-card {
+  background: hsl(220 10% 16%) !important;
+  border-color: hsl(var(--border));
+}
+
+/* ── Section / page backgrounds ─────────────────────────────────────────── */
+html.dark .site-hero {
+  background: transparent;
+}
+
+/* ── Dark mode logo — match visual width of the light logo ──────────────── */
+/* Light logo renders at ~132px wide (722×197 at 36px height).               */
+/* Dark logo is 612×408; at 130px wide it renders ~87px tall, so we expand   */
+/* the dark header to 92px to give it breathing room.                        */
+html.dark .logo-img {
+  width: 130px;
+  height: auto;
+}
+html.dark .app-header {
+  height: 92px;
+}
+
+/* ── Sword icons — boost opacity on dark bg ─────────────────────────────── */
+html.dark .section-divider-icon { opacity: 0.30; }
+
+/* ── Quote page cards ────────────────────────────────────────────────────── */
+html.dark .q-wrap { background: transparent; }
+html.dark .q-step-card,
+html.dark .q-summary-card,
+html.dark .q-price-card,
+html.dark .q-booking-card {
+  background: hsl(220 10% 16%);
+  border-color: hsl(var(--border));
+}
+html.dark .q-error-box {
+  background: hsl(0 60% 12%);
+  border-color: hsl(0 60% 30%);
+}
+
+/* ── CRM internal app shell — also respect dark ──────────────────────────── */
+html.dark .app-shell,
+html.dark .app-sidebar {
+  background: hsl(220 10% 10%);
+}
+html.dark .app-main { background: hsl(220 10% 12%); }
+html.dark .sidebar-header,
+html.dark .card-header { border-bottom-color: hsl(var(--border)); }
+
+/* ── Inputs in dark mode ─────────────────────────────────────────────────── */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background: hsl(220 10% 15%);
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+html.dark table { color: hsl(var(--foreground)); }
+html.dark th    { background: hsl(220 10% 16%); color: hsl(var(--muted-foreground)); }
+html.dark tr:nth-child(even) { background: hsl(220 10% 14%); }
+html.dark tr:hover           { background: hsl(220 10% 17%); }
+
+/* ── Stat tiles / badges ─────────────────────────────────────────────────── */
+html.dark .stat-tile { background: hsl(220 10% 16%); border-color: hsl(var(--border)); }
+
+/* System-preference auto-dark (no manual override set) ───────────────────── */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme-manual]) {
+    --background:          220 10% 12%;
+    --foreground:          210 18% 87%;
+    --primary:             219 74% 60%;
+    --primary-foreground:  0   0%  100%;
+    --secondary:           220 10% 17%;
+    --secondary-foreground:210 18% 87%;
+    --muted:               220 10% 15%;
+    --muted-foreground:    220 12% 54%;
+    --accent:              219 74% 60%;
+    --accent-foreground:   0   0%  100%;
+    --destructive:         0   80% 65%;
+    --border:              220 10% 22%;
+    --input:               220 10% 22%;
+    --ring:                219 74% 60%;
+    --brand-blue-dark:     227 73% 45%;
+    --brand-blue-mid:      227 73% 50%;
+    --brand-blue-light:    219 74% 62%;
+  }
+}
