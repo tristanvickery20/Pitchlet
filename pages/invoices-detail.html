@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>Invoice Detail • Vickery Electric CRM</title>
+  <link rel="icon" type="image/jpeg" href="/pages/img/crm-icon.jpg" />
+  <link rel="stylesheet" href="/pages/css/brand.css" />
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#0f1621; --panel2:#0c121b;
+      --text:#e6eefc; --muted:rgba(230,238,252,0.70);
+      --line:rgba(255,255,255,0.10); --line2:rgba(255,255,255,0.08);
+      --blue:#3b82f6; --red:#f87171; --green:#34d399;
+    }
+    html,body{ height:100%; }
+    body{ margin:0; background:var(--bg); color:var(--text);
+          font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+    .shell{ min-height:100vh; display:flex; }
+    .sidebar{
+      width:260px; flex:0 0 260px;
+      background: linear-gradient(180deg,var(--panel),var(--panel2));
+      border-right:1px solid var(--line);
+      position:sticky; top:0; height:100vh; overflow:auto;
+    }
+    .main{ flex:1; min-width:0; padding:16px; }
+    .sidebar a{ color:var(--text); text-decoration:none; }
+    .sidebar .sidebar-header{ padding:14px 14px 8px; border-bottom:1px solid var(--line2); display:flex; align-items:center; gap:10px; }
+    .sidebar .sidebar-logo{ width:34px; height:34px; border-radius:10px; }
+    .sidebar-crm-logo{ width:40px; height:40px; max-width:40px; max-height:40px; object-fit:contain; flex-shrink:0; }
+    .sidebar-home-link{ display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit; }
+    .sidebar .sidebar-brand{ font-weight:800; line-height:1.1; }
+    .sidebar .sidebar-brand small{ display:block; font-weight:600; opacity:0.7; margin-top:2px; }
+    .sidebar .create-wrap{ padding:10px 14px 0; }
+    .sidebar .create-btn{ width:100%; display:flex; align-items:center; justify-content:space-between; background:rgba(59,130,246,0.18); border:1px solid rgba(59,130,246,0.45); color:white; padding:10px 12px; border-radius:12px; font-weight:800; }
+    .sidebar .create-menu{ margin:10px 14px 0; border:1px solid var(--line2); border-radius:12px; overflow:hidden; display:none; background:rgba(255,255,255,0.03); }
+    .sidebar .create-menu.open{ display:block; }
+    .sidebar .create-menu a{ display:block; padding:10px 12px; border-bottom:1px solid var(--line2); font-size:14px; }
+    .sidebar .create-menu a:last-child{ border-bottom:none; }
+    .sidebar .sidebar-nav{ padding:10px 8px 16px; }
+    .sidebar .sidebar-section-title{ padding:10px 10px 6px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }
+    .sidebar .sidebar-link{ display:flex; align-items:center; gap:10px; padding:10px 10px; margin:4px 6px; border-radius:12px; border:1px solid transparent; font-weight:700; font-size:14px; }
+    .sidebar .sidebar-link:hover{ background:rgba(255,255,255,0.04); border-color:var(--line2); }
+    .mobile-bar{ display:none; position:sticky; top:0; z-index:50; background:rgba(11,15,20,0.85); backdrop-filter:blur(10px); border-bottom:1px solid var(--line2); padding:10px 12px; align-items:center; justify-content:space-between; gap:10px; }
+    .mobile-bar .m-btn{ border:1px solid var(--line2); background:rgba(255,255,255,0.03); color:var(--text); padding:10px 12px; border-radius:12px; font-weight:900; }
+    .backdrop{ display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:60; }
+    @media (max-width:980px){
+      .sidebar{ position:fixed; left:0; top:0; bottom:0; transform:translateX(-102%); transition:transform .18s ease; z-index:70; box-shadow:30px 0 80px rgba(0,0,0,0.55); }
+      .sidebar.open{ transform:translateX(0); }
+      .backdrop.show{ display:block; }
+      .mobile-bar{ display:flex; }
+      .main{ padding:12px; }
+      .grid{ grid-template-columns:1fr !important; }
+    }
+
+    /* Layout */
+    .top{ display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; align-items:flex-start; }
+    .title{ font-size:22px; font-weight:900; }
+    .sub{ font-size:13px; opacity:.75; margin-top:4px; }
+    .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+    .btn{ padding:9px 14px; border-radius:12px; border:1px solid rgba(59,130,246,0.45); background:rgba(59,130,246,0.18); color:white; font-weight:800; cursor:pointer; font-size:13px; font-family:inherit; }
+    .btn:disabled{ opacity:.45; cursor:not-allowed; }
+    .btn.secondary{ border-color:var(--line2); background:rgba(255,255,255,0.03); }
+    .btn.danger{ border-color:rgba(248,113,113,0.55); background:rgba(248,113,113,0.16); }
+
+    .grid{ display:grid; grid-template-columns:1.2fr 0.8fr; gap:14px; }
+    .card{ background:rgba(255,255,255,0.03); border:1px solid var(--line2); border-radius:16px; padding:16px; margin-bottom:12px; }
+    .card-title{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; opacity:.5; margin-bottom:10px; }
+    .row{ display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line2); }
+    .row:last-child{ border-bottom:none; }
+    .k{ font-size:12px; opacity:.65; text-transform:uppercase; letter-spacing:.06em; flex-shrink:0; }
+    .v{ font-weight:700; text-align:right; word-break:break-word; }
+
+    .badge{ display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; border:1px solid var(--line2); background:rgba(255,255,255,0.03); font-size:12px; font-weight:900; }
+    .dot{ width:8px; height:8px; border-radius:50%; background:#94a3b8; }
+    .st-paid .dot{ background:var(--green); }
+    .st-sent .dot{ background:#60a5fa; }
+    .st-overdue .dot{ background:var(--red); }
+    .st-void .dot{ background:#a1a1aa; }
+
+    /* Line items table */
+    .line-table{ width:100%; border-collapse:collapse; font-size:13px; margin-top:4px; }
+    .line-table th{ font-size:10px; text-transform:uppercase; letter-spacing:.06em; opacity:.5; padding:8px 6px; text-align:left; border-bottom:1px solid var(--line2); }
+    .line-table td{ padding:9px 6px; border-bottom:1px solid rgba(255,255,255,0.05); vertical-align:top; }
+    .line-table .col-r{ text-align:right; }
+    .line-table .item-title{ font-weight:700; }
+    .line-table .item-desc{ font-size:11px; opacity:.5; margin-top:2px; }
+    .no-items{ padding:12px 0; font-size:13px; opacity:.5; font-style:italic; }
+
+    /* Line-item edit mode */
+    .li-input{ width:100%; padding:5px 7px; border-radius:7px; border:1px solid var(--line2); background:rgba(255,255,255,0.06); color:var(--text); font-family:inherit; font-size:12px; box-sizing:border-box; }
+    .li-input:focus{ border-color:var(--blue); outline:none; }
+    .li-del{ background:none; border:none; color:var(--red); cursor:pointer; font-size:15px; padding:0 4px; opacity:.7; }
+    .li-del:hover{ opacity:1; }
+    .li-edit-controls{ display:flex; gap:8px; margin-top:10px; align-items:center; flex-wrap:wrap; }
+    .line-items-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .line-items-header .card-title{ margin-bottom:0; }
+
+    /* Totals */
+    .totals-row{ display:flex; justify-content:space-between; gap:16px; padding:7px 0; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .totals-row:last-child{ border-bottom:none; }
+    .totals-label{ opacity:.65; }
+    .totals-value{ font-weight:700; }
+    .totals-grand{ border-top:1px solid var(--blue); margin-top:6px; padding-top:8px; }
+    .totals-grand .totals-label{ font-weight:800; font-size:14px; opacity:1; }
+    .totals-grand .totals-value{ font-size:16px; color:var(--blue); }
+    .totals-credit .totals-value{ color:var(--green); }
+
+    /* Change orders */
+    .co-row{ display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:13px; align-items:flex-start; }
+    .co-row:last-child{ border-bottom:none; }
+    .co-desc{ flex:1; }
+    .co-title{ font-weight:700; }
+    .co-meta{ font-size:11px; opacity:.5; margin-top:2px; }
+    .co-add{ color:var(--red); font-weight:700; }
+    .co-deduct{ color:var(--green); font-weight:700; }
+
+    /* Delivery history */
+    .delivery-row{ display:flex; align-items:center; gap:10px; padding:7px 0; font-size:13px; border-bottom:1px solid rgba(255,255,255,0.05); }
+    .delivery-row:last-child{ border-bottom:none; }
+    .delivery-icon{ font-size:14px; width:20px; text-align:center; }
+    .delivery-label{ opacity:.65; font-size:12px; width:60px; }
+    .delivery-val{ flex:1; font-weight:700; }
+    .delivery-when{ font-size:11px; opacity:.5; text-align:right; }
+
+    .input, select, textarea{ width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line2); background:rgba(255,255,255,0.03); color:var(--text); outline:none; font-family:inherit; font-size:13px; box-sizing:border-box; }
+    textarea{ min-height:70px; resize:vertical; }
+    .form-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .status-msg{ font-size:12px; opacity:.75; margin-top:8px; min-height:18px; }
+
+    .pub-link{ display:inline-flex; align-items:center; gap:6px; font-size:13px; color:#60a5fa; text-decoration:none; font-weight:700; }
+    .pub-link:hover{ text-decoration:underline; }
+  </style>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vickery CRM" />
+</head>
+<body>
+<div class="backdrop" id="backdrop"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebarMount"></aside>
+
+  <main class="main">
+    <div class="mobile-bar">
+      <button class="m-btn" id="menuBtn">Menu</button>
+      <button class="m-btn" onclick="location.href='/invoices'">← Back</button>
+      <button class="m-btn" id="refreshBtnMobile">↻</button>
+    </div>
+
+    <div class="top">
+      <div>
+        <div class="title" id="invTitle">Invoice</div>
+        <div class="sub"><a href="/invoices" style="color:#60a5fa;font-weight:800;text-decoration:none;">← All Invoices</a></div>
+      </div>
+      <div class="actions" id="actionsBar">
+        <button class="btn secondary" id="refreshBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+        <button class="btn" id="sendBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Send Invoice
+        </button>
+        <button class="btn secondary" id="resendSmsBtn" style="display:none">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.6a16 16 0 0 0 6 6l.97-.97a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.5 16l.42.92z"/></svg>
+          Resend SMS
+        </button>
+        <button class="btn secondary" id="printBtn" style="display:none">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print / Download
+        </button>
+        <button class="btn danger" id="voidBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Void
+        </button>
+        <button class="btn danger" id="deleteBtn" style="background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.3);color:#ef4444;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          Delete
+        </button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT COLUMN -->
+      <div>
+        <!-- Header card: status + key fields -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+            <div class="badge" id="statusBadge"><span class="dot"></span><span id="statusText">Draft</span></div>
+            <div id="pubLinkWrap" style="display:none;">
+              <a class="pub-link" id="pubLink" href="#" target="_blank" rel="noopener">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Customer View
+              </a>
+            </div>
+          </div>
+          <div id="headerFields"></div>
+        </div>
+
+        <!-- Line items -->
+        <div class="card">
+          <div class="line-items-header">
+            <div class="card-title">Line Items</div>
+            <button class="btn secondary" id="addLineItemBtn" style="font-size:12px;padding:6px 10px;">+ Add Line Item</button>
+          </div>
+          <div style="font-size:11px;opacity:.5;margin-bottom:8px;">Click any row to edit it inline</div>
+          <div id="lineItemsSection"></div>
+          <div class="li-edit-controls" style="margin-top:10px;">
+            <button class="btn" id="saveLineItemsBtn">Save to Invoice</button>
+            <button class="btn secondary" id="cancelLineItemsBtn">Discard Changes</button>
+            <div class="status-msg" id="lineItemsMsg" style="width:100%;margin-top:4px;"></div>
+          </div>
+          <!-- Totals -->
+          <div id="totalsSection" style="margin-top:12px;border-top:1px solid var(--line2);padding-top:12px;"></div>
+        </div>
+
+        <!-- Change orders -->
+        <div class="card" id="changeOrderCard">
+          <div class="card-title">Change Orders</div>
+          <div id="coListSection"></div>
+
+          <!-- Add CO form -->
+          <div style="margin-top:12px;border-top:1px solid var(--line2);padding-top:12px;">
+            <div class="card-title">Add Change Order</div>
+            <div style="display:grid;gap:8px;">
+              <input id="coDesc" class="input" placeholder="Description (e.g. Additional circuit)">
+              <div class="form-row">
+                <input id="coAmount" class="input" type="number" step="0.01" min="0.01" placeholder="Amount ($)" inputmode="decimal">
+                <select id="coType" class="input">
+                  <option value="add">Add to total (+)</option>
+                  <option value="deduct">Deduct from total (−)</option>
+                </select>
+              </div>
+              <button class="btn" id="addCoBtn">+ Add Change Order</button>
+            </div>
+            <div class="status-msg" id="coMsg"></div>
+          </div>
+        </div>
+
+        <!-- Delivery history -->
+        <div class="card" id="deliveryCard">
+          <div class="card-title">Delivery History</div>
+          <div id="deliverySection"></div>
+        </div>
+
+        <!-- Internal notes -->
+        <div class="card">
+          <div class="card-title">Internal Notes</div>
+          <textarea id="notes" placeholder="Internal notes (not visible to customer)…"></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+            <button class="btn secondary" id="saveNotesBtn">Save Notes</button>
+          </div>
+          <div class="status-msg" id="notesMsg"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div>
+        <!-- Record Payment -->
+        <div class="card">
+          <div class="card-title">Record Payment</div>
+          <form id="payForm" style="display:grid;gap:8px;">
+            <input id="amount"  class="input" inputmode="decimal" placeholder="Amount (e.g. 350.00)">
+            <select id="method" class="input">
+              <option value="">Method (optional)</option>
+              <option value="cash">Cash</option>
+              <option value="check">Check</option>
+              <option value="card">Card</option>
+              <option value="ach">ACH / Bank Transfer</option>
+              <option value="other">Other</option>
+            </select>
+            <input id="ref"  class="input" placeholder="Reference # (optional)">
+            <input id="note" class="input" placeholder="Note (optional)">
+            <button class="btn" type="submit">Record Payment</button>
+          </form>
+          <div class="status-msg" id="payMsg"></div>
+        </div>
+
+        <!-- Summary card -->
+        <div class="card" id="summaryCard">
+          <div class="card-title">Invoice Summary</div>
+          <div id="summaryRows"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-msg" id="pageMsg" style="margin-top:8px;font-size:14px;"></div>
+  </main>
+</div>
+
+<script>
+"use strict";
+const backdrop = document.getElementById("backdrop");
+function openSidebar(){  document.querySelector(".sidebar").classList.add("open");  backdrop.classList.add("show"); }
+function closeSidebar(){ document.querySelector(".sidebar").classList.remove("open"); backdrop.classList.remove("show"); }
+backdrop.addEventListener("click", closeSidebar);
+document.getElementById("menuBtn").addEventListener("click", openSidebar);
+
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function norm(s){ return String(s||"").toLowerCase().trim(); }
+function money(v){ const n=Number(v||0); return isFinite(n)?n.toLocaleString(undefined,{style:"currency",currency:"USD"}):"$0.00"; }
+function fmtTs(val){
+  if (!val) return "—";
+  try { const d=new Date(val); return isNaN(d)?val:d.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}); } catch { return val; }
+}
+function getId(){ const parts=location.pathname.split("/").filter(Boolean); return decodeURIComponent(parts[1]||""); }
+
+async function api(path, opts){
+  const r = await fetch(path, Object.assign({ cache:"no-store" }, opts||{}));
+  let data=null;
+  try { data = await r.json(); } catch { data={ ok:false, error:"Bad JSON" }; }
+  return data;
+}
+
+async function loadSidebar(){
+  try {
+    const resp = await fetch("/pages/partials/sidebar.html", { cache:"no-store" });
+    document.getElementById("sidebarMount").innerHTML = await resp.text();
+    const cb = document.querySelector(".create-btn");
+    const cm = document.querySelector(".create-menu");
+    if (cb&&cm) cb.addEventListener("click", e=>{ e.preventDefault(); cm.classList.toggle("open"); });
+    document.querySelectorAll(".sidebar a").forEach(a=>{
+      a.addEventListener("click",()=>{ if(matchMedia("(max-width:980px)").matches) closeSidebar(); });
+    });
+  } catch {}
+}
+
+function setBadge(status, overdue){
+  const b = document.getElementById("statusBadge");
+  b.className = "badge";
+  const s = norm(status);
+  if (overdue)        b.classList.add("st-overdue");
+  else if (s==="paid") b.classList.add("st-paid");
+  else if (s==="sent") b.classList.add("st-sent");
+  else if (s==="void") b.classList.add("st-void");
+  const lbl = { paid:"Paid", sent:"Sent", draft:"Draft", void:"Void", partial:"Partial", deposit_received:"Deposit Received" };
+  document.getElementById("statusText").textContent = overdue ? "Overdue" : (lbl[s] || s || "Draft");
+}
+
+let CURRENT = null;
+
+// ── Line items — click-to-edit per row ──────────────────────────────────────
+let _lineItems = [];   // local working copy; only sent to server on "Save to Invoice"
+
+function renderLineItems(inv) {
+  _lineItems = (() => { try { return JSON.parse(inv.line_items_json||"[]"); } catch { return []; } })()
+    .map(it => ({ ...it, _editing: false, _isNew: false }));
+  renderLineItemsTable();
+  renderTotals(inv);
+}
+
+function renderLineItemsTable() {
+  const el = document.getElementById("lineItemsSection");
+  if (!_lineItems.length) {
+    el.innerHTML = `<div class="no-items">No line items recorded. Click "+ Add Line Item" to add one.</div>`;
+    return;
+  }
+  el.innerHTML = `<table class="line-table" id="liTable">
+    <thead><tr>
+      <th style="width:38%">Description</th>
+      <th style="width:12%" class="col-r">Qty</th>
+      <th style="width:20%" class="col-r">Unit Price</th>
+      <th style="width:18%" class="col-r">Amount</th>
+      <th style="width:12%"></th>
+    </tr></thead>
+    <tbody id="liTableBody">
+      ${_lineItems.map((it, i) => it._editing ? liEditRowHtml(it, i) : liViewRowHtml(it, i)).join("")}
+    </tbody>
+  </table>`;
+  bindTableEvents();
+}
+
+function liViewRowHtml(it, i) {
+  const qty   = Number(it.quantity  ?? 1);
+  const price = Number(it.unit_price ?? 0);
+  const amt   = Math.round(qty * price * 100) / 100;
+  return `<tr data-li-i="${i}" class="li-view-row" title="Click to edit" style="cursor:pointer">
+    <td>
+      <div class="item-title">${esc(it.title||it.description||"Service")}</div>
+      ${it.description&&it.title?`<div class="item-desc">${esc(it.description)}</div>`:""}
+    </td>
+    <td class="col-r">${qty}</td>
+    <td class="col-r">${money(price)}</td>
+    <td class="col-r">${money(amt)}</td>
+    <td style="text-align:center"><button class="li-del" data-del-i="${i}" title="Remove row">✕</button></td>
+  </tr>`;
+}
+
+function liEditRowHtml(it, i) {
+  const qty   = it.quantity   != null ? it.quantity   : 1;
+  const price = it.unit_price != null ? it.unit_price : 0;
+  const amt   = Math.round(Number(qty) * Number(price) * 100) / 100;
+  return `<tr data-li-i="${i}" class="li-edit-row" style="background:rgba(59,130,246,0.06)">
+    <td>
+      <input class="li-input" data-f="title" value="${esc(it.title||"")}" placeholder="Title / service name" autofocus>
+      <input class="li-input" data-f="description" value="${esc(it.description||"")}" placeholder="Details (optional)" style="margin-top:4px;font-size:11px;color:var(--text2)">
+    </td>
+    <td><input class="li-input" data-f="quantity" type="number" min="0" step="0.01" value="${qty}" style="width:60px"></td>
+    <td><input class="li-input" data-f="unit_price" type="number" min="0" step="0.01" value="${price}" style="width:84px"></td>
+    <td class="col-r"><span id="li-amt-${i}">${money(amt)}</span></td>
+    <td style="text-align:center;white-space:nowrap">
+      <button class="btn" data-confirm-i="${i}" style="padding:3px 8px;font-size:11px;margin-right:2px" title="Save row">✓</button>
+      <button class="li-del" data-cancel-i="${i}" title="Cancel">✕</button>
+    </td>
+  </tr>`;
+}
+
+function bindTableEvents() {
+  const tbody = document.getElementById("liTableBody");
+  if (!tbody) return;
+
+  // Input changes → live amount + totals update
+  tbody.addEventListener("input", e => {
+    const row = e.target.closest("tr[data-li-i]");
+    if (!row) return;
+    const i     = parseInt(row.dataset.liI, 10);
+    const qty   = parseFloat(row.querySelector("[data-f='quantity']")?.value  || 0) || 0;
+    const price = parseFloat(row.querySelector("[data-f='unit_price']")?.value || 0) || 0;
+    const amt   = Math.round(qty * price * 100) / 100;
+    const amtEl = document.getElementById(`li-amt-${i}`);
+    if (amtEl) amtEl.textContent = money(amt);
+    // Sync _lineItems immediately so recomputeLiveTotals uses fresh values
+    if (_lineItems[i]) {
+      _lineItems[i].quantity   = qty;
+      _lineItems[i].unit_price = price;
+      _lineItems[i].line_total = amt;
+    }
+    recomputeLiveTotals();
+  });
+
+  tbody.addEventListener("click", e => {
+    // Click view row → switch to edit
+    const viewRow = e.target.closest(".li-view-row");
+    if (viewRow && !e.target.closest("button")) {
+      const i = parseInt(viewRow.dataset.liI, 10);
+      _lineItems[i]._editing = true;
+      renderLineItemsTable();
+      document.querySelector(`[data-li-i="${i}"] [data-f="title"]`)?.focus();
+      return;
+    }
+
+    // Confirm (✓) button → save row locally
+    const confirmBtn = e.target.closest("[data-confirm-i]");
+    if (confirmBtn) {
+      const i    = parseInt(confirmBtn.dataset.confirmI, 10);
+      const row  = tbody.querySelector(`tr[data-li-i="${i}"]`);
+      if (!row) return;
+      const title = (row.querySelector("[data-f='title']")?.value || "Service").trim();
+      const desc  = (row.querySelector("[data-f='description']")?.value || "").trim();
+      const qty   = parseFloat(row.querySelector("[data-f='quantity']")?.value  || 1) || 1;
+      const price = parseFloat(row.querySelector("[data-f='unit_price']")?.value || 0) || 0;
+      const prev  = _lineItems[i] || {};
+      // Carry forward existing metadata not shown in the edit row (taxable, tax_rate)
+      _lineItems[i] = {
+        ...prev,
+        title,
+        description: desc,
+        quantity:    qty,
+        unit_price:  price,
+        line_total:  Math.round(qty * price * 100) / 100,
+        taxable:     prev.taxable  ?? false,
+        tax_rate:    prev.tax_rate ?? 0,
+        _editing:    false,
+        _isNew:      false,
+      };
+      renderLineItemsTable();
+      recomputeLiveTotals();
+      return;
+    }
+
+    // Cancel button
+    const cancelBtn = e.target.closest("[data-cancel-i]");
+    if (cancelBtn) {
+      const i = parseInt(cancelBtn.dataset.cancelI, 10);
+      if (_lineItems[i]?._isNew) {
+        _lineItems.splice(i, 1);
+      } else {
+        _lineItems[i]._editing = false;
+      }
+      renderLineItemsTable();
+      recomputeLiveTotals();
+      return;
+    }
+
+    // Delete button (✕ on view row)
+    const delBtn = e.target.closest("[data-del-i]");
+    if (delBtn) {
+      const i = parseInt(delBtn.dataset.delI, 10);
+      if (!confirm("Remove this line item?")) return;
+      _lineItems.splice(i, 1);
+      renderLineItemsTable();
+      recomputeLiveTotals();
+      return;
+    }
+  });
+}
+
+function recomputeLiveTotals() {
+  if (!CURRENT) return;
+  const r2 = v => Math.round(v * 100) / 100;
+  const newSubtotal = r2(_lineItems.reduce((s, it) => {
+    const qty   = Number(it.quantity   ?? 1);
+    const price = Number(it.unit_price ?? 0);
+    return s + r2(qty * price);
+  }, 0));
+
+  const taxRate  = Number(CURRENT.tax_rate || 0);
+  const taxAmt   = r2(newSubtotal * (taxRate / 100));
+
+  // Preserve existing change-order delta (same math as backend handleUpdateInvoice)
+  const coList   = (() => { try { return JSON.parse(CURRENT.change_orders_json || "[]"); } catch { return []; } })();
+  const coDelta  = r2(coList.reduce((s, co) =>
+    s + (co.type === "deduct" ? -Math.abs(Number(co.amount || 0)) : Math.abs(Number(co.amount || 0))), 0));
+  const newBase  = r2(newSubtotal + taxAmt);       // new original_total
+  const newTotal = r2(newBase + coDelta);           // applies any existing COs
+
+  const deposit    = Number(CURRENT.deposit_applied || 0);
+  const paid       = Number(CURRENT.paid_amount     || 0);
+  const newBalance = Math.max(0, r2(newTotal - deposit - paid));
+
+  const totalsEl = document.getElementById("totalsSection");
+  if (!totalsEl) return;
+  const rows = [];
+  rows.push(`<div class="totals-row"><span class="totals-label">Subtotal</span><span class="totals-value">${money(newSubtotal)}</span></div>`);
+  if (taxAmt > 0)   rows.push(`<div class="totals-row"><span class="totals-label">Tax (${taxRate}%)</span><span class="totals-value">${money(taxAmt)}</span></div>`);
+  if (coDelta !== 0) rows.push(`<div class="totals-row ${coDelta<0?"totals-credit":""}"><span class="totals-label">Change Orders</span><span class="totals-value">${coDelta>=0?"+":""}${money(coDelta)}</span></div>`);
+  if (deposit > 0)  rows.push(`<div class="totals-row totals-credit"><span class="totals-label">Deposit Applied</span><span class="totals-value">− ${money(deposit)}</span></div>`);
+  if (paid > 0)     rows.push(`<div class="totals-row totals-credit"><span class="totals-label">Amount Paid</span><span class="totals-value">− ${money(paid)}</span></div>`);
+  rows.push(`<div class="totals-row totals-grand"><span class="totals-label">${newBalance<=0?"Paid In Full":"Balance Due"}</span><span class="totals-value">${money(newBalance)}</span></div>`);
+  totalsEl.innerHTML = rows.join("");
+}
+
+function addBlankLineItem() {
+  _lineItems.push({ title:"", description:"", quantity:1, unit_price:0, line_total:0, taxable:false, tax_rate:0, _editing:true, _isNew:true });
+  renderLineItemsTable();
+  const tbody = document.getElementById("liTableBody");
+  if (tbody) {
+    const lastRow = tbody.querySelector(`tr[data-li-i="${_lineItems.length-1}"]`);
+    lastRow?.querySelector("[data-f='title']")?.focus();
+  }
+}
+
+function renderTotals(inv) {
+  const coList = (() => { try { return JSON.parse(inv.change_orders_json||"[]"); } catch { return []; } })();
+  const subtotal   = Number(inv.subtotal||0);
+  const taxAmt     = Number(inv.tax_amount||0);
+  const taxRate    = Number(inv.tax_rate||0);
+  const deposit    = Number(inv.deposit_applied||0);
+  const paid       = Number(inv.paid_amount||0);
+  const balance    = Number(inv.balance_due||0);
+  const origTotal  = Number(inv.original_total||inv.total||0);
+  const coTotal    = coList.reduce((s,co)=>s+(co.type==="deduct"?-Math.abs(Number(co.amount||0)):Math.abs(Number(co.amount||0))),0);
+  const hasCos     = coList.length > 0;
+
+  const rows = [];
+  rows.push(`<div class="totals-row"><span class="totals-label">Subtotal</span><span class="totals-value">${money(subtotal)}</span></div>`);
+  if (taxAmt>0) rows.push(`<div class="totals-row"><span class="totals-label">Tax (${taxRate}%)</span><span class="totals-value">${money(taxAmt)}</span></div>`);
+  if (deposit>0) rows.push(`<div class="totals-row totals-credit"><span class="totals-label">Deposit Applied</span><span class="totals-value">− ${money(deposit)}</span></div>`);
+  if (paid>0)    rows.push(`<div class="totals-row totals-credit"><span class="totals-label">Amount Paid</span><span class="totals-value">− ${money(paid)}</span></div>`);
+  if (hasCos) {
+    rows.push(`<div class="totals-row"><span class="totals-label">Original Total</span><span class="totals-value">${money(origTotal)}</span></div>`);
+    rows.push(`<div class="totals-row"><span class="totals-label">Change Orders</span><span class="totals-value">${coTotal>=0?"+":""}${money(coTotal)}</span></div>`);
+  }
+  rows.push(`<div class="totals-row totals-grand"><span class="totals-label">${balance<=0?"Paid In Full":"Balance Due"}</span><span class="totals-value">${money(Math.max(0,balance))}</span></div>`);
+  document.getElementById("totalsSection").innerHTML = rows.join("");
+}
+
+function renderChangeOrders(inv){
+  const coList = (() => { try { return JSON.parse(inv.change_orders_json||"[]"); } catch { return []; } })();
+  const el = document.getElementById("coListSection");
+  if (!coList.length) {
+    el.innerHTML = `<div style="font-size:12px;opacity:.5;font-style:italic;padding:4px 0;">No change orders yet.</div>`;
+    return;
+  }
+  el.innerHTML = coList.map(co=>{
+    const isAdd = co.type !== "deduct";
+    const prefix = isAdd ? "+" : "−";
+    const cls    = isAdd ? "co-add" : "co-deduct";
+    const by     = co.created_by ? `By ${esc(co.created_by)}` : "";
+    const at     = co.created_at ? ` · ${fmtTs(co.created_at)}` : "";
+    return `<div class="co-row">
+      <div class="co-desc">
+        <div class="co-title">${esc(co.description)}</div>
+        ${by||at?`<div class="co-meta">${by}${at}</div>`:""}
+      </div>
+      <div class="${cls}">${prefix} ${money(Math.abs(Number(co.amount||0)))}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderDelivery(inv){
+  const rows = [];
+  const iconPhone = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.6a16 16 0 0 0 6 6l.97-.97a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.5 16l.42.92z"/></svg>`;
+  const iconMail  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`;
+  const iconCheck = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+  if (inv.sms_sent_at && inv.sms_sent_to) {
+    rows.push(`<div class="delivery-row">
+      <span class="delivery-icon">${iconPhone}</span>
+      <span class="delivery-label">SMS</span>
+      <span class="delivery-val">${esc(inv.sms_sent_to)}</span>
+      <span class="delivery-when">${fmtTs(inv.sms_sent_at)}</span>
+    </div>`);
+  }
+  if (inv.email_sent_at && inv.email_sent_to) {
+    rows.push(`<div class="delivery-row">
+      <span class="delivery-icon">${iconMail}</span>
+      <span class="delivery-label">Email</span>
+      <span class="delivery-val">${esc(inv.email_sent_to)}</span>
+      <span class="delivery-when">${fmtTs(inv.email_sent_at)}</span>
+    </div>`);
+  }
+  if (inv.sent_at) {
+    rows.push(`<div class="delivery-row">
+      <span class="delivery-icon">${iconCheck}</span>
+      <span class="delivery-label">Sent</span>
+      <span class="delivery-val" style="opacity:.65">Marked sent</span>
+      <span class="delivery-when">${fmtTs(inv.sent_at)}</span>
+    </div>`);
+  }
+  const el = document.getElementById("deliverySection");
+  el.innerHTML = rows.length
+    ? rows.join("")
+    : `<div style="font-size:12px;opacity:.5;font-style:italic;">No delivery history yet.</div>`;
+}
+
+function render(inv){
+  CURRENT = inv;
+  const invNum = inv.invoice_number || inv.id || "Invoice";
+  document.title = invNum + " • Vickery Electric CRM";
+  document.getElementById("invTitle").textContent = invNum;
+
+  const bal = Number(inv.balance_due||0);
+  const status = norm(inv.status_code);
+  const overdue = status==="sent" && inv.due_at && new Date(inv.due_at)<new Date() && bal>0;
+  setBadge(status, overdue);
+
+  // Public link
+  if (inv.public_token) {
+    const pubLink = document.getElementById("pubLink");
+    pubLink.href = `/invoice/${esc(inv.public_token)}`;
+    document.getElementById("pubLinkWrap").style.display = "block";
+    const printBtn = document.getElementById("printBtn");
+    printBtn.style.display = "inline-flex";
+    printBtn.onclick = ()=> window.open(`/invoice/${inv.public_token}?print=1`, "_blank");
+  }
+
+  // Resend SMS button visibility
+  const resendBtn = document.getElementById("resendSmsBtn");
+  resendBtn.style.display = (inv.customer_phone || inv.sms_sent_to) ? "inline-flex" : "none";
+
+  // Header fields
+  const hf = document.getElementById("headerFields");
+  hf.innerHTML = [
+    ["Invoice #",       inv.invoice_number||""],
+    inv.customer_name  ? ["Customer",   inv.customer_name]  : null,
+    inv.customer_phone ? ["Phone",      inv.customer_phone] : null,
+    inv.tech_name      ? ["Technician", inv.tech_name]      : null,
+    inv.service_date   ? ["Service Date", fmtTs(inv.service_date)] : null,
+    ["Issued",         fmtTs(inv.issued_at||inv.created_at)],
+    inv.due_at         ? ["Due",        fmtTs(inv.due_at)]  : null,
+    inv.booking_id     ? ["Booking ID", inv.booking_id]     : null,
+  ].filter(Boolean).map(([k,v])=>
+    `<div class="row"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`
+  ).join("");
+
+  // Summary (right panel)
+  document.getElementById("summaryRows").innerHTML = [
+    ["Total",          money(inv.total)],
+    inv.original_total && inv.original_total!==inv.total ? ["Original Total", money(inv.original_total)] : null,
+    ["Deposit",        money(inv.deposit_applied)],
+    ["Paid",           money(inv.paid_amount)],
+    ["Balance Due",    money(inv.balance_due)],
+  ].filter(Boolean).map(([k,v])=>
+    `<div class="row"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`
+  ).join("");
+
+  document.getElementById("notes").value = inv.notes || "";
+
+  renderLineItems(inv);
+  renderChangeOrders(inv);
+  renderDelivery(inv);
+}
+
+async function load(){
+  const id = getId();
+  document.getElementById("pageMsg").textContent = "";
+  const data = await api("/api/invoices/"+encodeURIComponent(id));
+  if (!data||!data.ok){ document.getElementById("pageMsg").textContent = data?.error||"Error loading invoice."; return; }
+  render(data.invoice||{});
+}
+
+async function patch(fields){
+  return api("/api/invoices/"+encodeURIComponent(getId()), {
+    method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(fields)
+  });
+}
+
+// ── Action buttons ────────────────────────────────────────────────────────────
+document.getElementById("refreshBtn").addEventListener("click", load);
+document.getElementById("refreshBtnMobile").addEventListener("click", load);
+
+document.getElementById("sendBtn").addEventListener("click", async()=>{
+  const msg = document.getElementById("pageMsg");
+  const btn = document.getElementById("sendBtn");
+  btn.disabled = true;
+  msg.textContent = "Sending…";
+  const r = await api("/api/invoices/"+encodeURIComponent(getId())+"/send", { method:"POST" });
+  btn.disabled = false;
+  if (r?.ok) {
+    msg.textContent = "Sent!" + (r.sms_sent ? " SMS delivered." : " (no customer phone on file — SMS skipped)");
+    load();
+  } else {
+    msg.textContent = r?.message||r?.error||"Failed.";
+  }
+});
+
+document.getElementById("resendSmsBtn").addEventListener("click", async()=>{
+  const btn = document.getElementById("resendSmsBtn");
+  const msg = document.getElementById("pageMsg");
+  btn.disabled = true;
+  msg.textContent = "Resending SMS…";
+  const r = await api("/api/invoices/"+encodeURIComponent(getId())+"/send", { method:"POST" });
+  btn.disabled = false;
+  if (r?.ok) {
+    msg.textContent = r.sms_sent ? "SMS resent!" : "SMS skipped (no phone on file).";
+    load();
+  } else {
+    msg.textContent = r?.message||r?.error||"Failed.";
+  }
+});
+
+document.getElementById("voidBtn").addEventListener("click", async()=>{
+  if (!confirm("Void this invoice? This cannot be undone.")) return;
+  const msg = document.getElementById("pageMsg");
+  msg.textContent = "Voiding…";
+  const r = await patch({ status_code:"void" });
+  msg.textContent = r?.ok ? "Voided." : (r?.error||"Failed.");
+  load();
+});
+
+document.getElementById("deleteBtn").addEventListener("click", async()=>{
+  if (!confirm("Permanently delete this invoice? This cannot be undone and will remove it completely from the system.")) return;
+  const msg = document.getElementById("pageMsg");
+  msg.textContent = "Deleting…";
+  const r = await api("/api/invoices/"+encodeURIComponent(getId()), { method:"DELETE" });
+  if (r?.ok) {
+    msg.textContent = "Deleted.";
+    setTimeout(()=>{ window.location.href = "/invoices"; }, 800);
+  } else {
+    msg.textContent = r?.error || "Delete failed.";
+  }
+});
+
+document.getElementById("saveNotesBtn").addEventListener("click", async()=>{
+  const notesMsg = document.getElementById("notesMsg");
+  notesMsg.textContent = "Saving…";
+  const r = await patch({ notes: document.getElementById("notes").value||"" });
+  notesMsg.textContent = r?.ok ? "Saved." : (r?.error||"Failed.");
+  load();
+});
+
+// ── Record Payment ────────────────────────────────────────────────────────────
+document.getElementById("payForm").addEventListener("submit", async(e)=>{
+  e.preventDefault();
+  const payMsg = document.getElementById("payMsg");
+  payMsg.textContent = "Recording…";
+  const invoice_id = getId();
+  const r = await api("/api/payments", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      invoice_id,
+      amount:    document.getElementById("amount").value.trim(),
+      method:    document.getElementById("method").value,
+      reference: document.getElementById("ref").value.trim(),
+      note:      document.getElementById("note").value.trim(),
+    })
+  });
+  if (!r?.ok){ payMsg.textContent=r?.error||r?.message||"Payment failed."; return; }
+  payMsg.textContent = "Recorded. Balance: "+money(r.balance_due);
+  ["amount","ref","note"].forEach(f=>document.getElementById(f).value="");
+  load();
+});
+
+// ── Add Change Order ──────────────────────────────────────────────────────────
+document.getElementById("addCoBtn").addEventListener("click", async()=>{
+  const coMsg = document.getElementById("coMsg");
+  const desc   = document.getElementById("coDesc").value.trim();
+  const amount = document.getElementById("coAmount").value.trim();
+  const type   = document.getElementById("coType").value;
+  if (!desc)     { coMsg.textContent="Description required."; return; }
+  if (!amount||Number(amount)<=0) { coMsg.textContent="Enter a valid amount."; return; }
+
+  const btn = document.getElementById("addCoBtn");
+  btn.disabled = true;
+  coMsg.textContent = "Saving…";
+
+  const r = await api("/api/invoices/"+encodeURIComponent(getId())+"/change-order", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ description:desc, amount:Number(amount), type, created_by:"admin" })
+  });
+  btn.disabled = false;
+  if (!r?.ok) { coMsg.textContent = r?.error||"Failed."; return; }
+  coMsg.textContent = `Change order added — new total: ${money(r.new_total)}`;
+  document.getElementById("coDesc").value = "";
+  document.getElementById("coAmount").value = "";
+  load();
+});
+
+// ── Line Items ────────────────────────────────────────────────────────────────
+document.getElementById("addLineItemBtn").addEventListener("click", () => {
+  addBlankLineItem();
+});
+
+document.getElementById("cancelLineItemsBtn").addEventListener("click", () => {
+  document.getElementById("lineItemsMsg").textContent = "";
+  if (CURRENT) renderLineItems(CURRENT);
+});
+
+document.getElementById("saveLineItemsBtn").addEventListener("click", async () => {
+  const msg = document.getElementById("lineItemsMsg");
+  const btn = document.getElementById("saveLineItemsBtn");
+
+  // Collect from the local array (any row still in edit mode saves its current values)
+  const tbody = document.getElementById("liTableBody");
+  if (tbody) {
+    tbody.querySelectorAll("tr.li-edit-row").forEach(row => {
+      const i     = parseInt(row.dataset.liI, 10);
+      const title = (row.querySelector("[data-f='title']")?.value || "Service").trim();
+      const qty   = parseFloat(row.querySelector("[data-f='quantity']")?.value  || 1) || 1;
+      const price = parseFloat(row.querySelector("[data-f='unit_price']")?.value || 0) || 0;
+      if (Number.isFinite(i) && _lineItems[i]) {
+        const prev = _lineItems[i];
+        const desc = (row.querySelector("[data-f='description']")?.value || "").trim();
+        // Preserve existing metadata not surfaced in edit row inputs
+        _lineItems[i] = { ...prev, title,
+          description: desc,
+          quantity:    qty,
+          unit_price:  price,
+          line_total:  Math.round(qty * price * 100) / 100,
+          taxable:     prev.taxable  ?? false,
+          tax_rate:    prev.tax_rate ?? 0,
+          _editing:    false,
+          _isNew:      false,
+        };
+      }
+    });
+  }
+
+  const items = _lineItems.filter(it => !it._isNew || it.title).map(({ _editing, _isNew, ...it }) => it);
+
+  btn.disabled = true;
+  msg.textContent = "Saving…";
+
+  const r = await api("/api/invoices/"+encodeURIComponent(getId()), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ line_items: items }),
+  });
+
+  btn.disabled = false;
+  if (r?.ok) {
+    msg.textContent = "Saved!";
+    setTimeout(() => { document.getElementById("lineItemsMsg").textContent = ""; }, 2500);
+    load();
+  } else {
+    msg.textContent = r?.error || "Save failed.";
+  }
+});
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+loadSidebar();
+load();
+</script>
+<script src="/pages/js/quick-add.js"></script>
+</body>
+</html>
