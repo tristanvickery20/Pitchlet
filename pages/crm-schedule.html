@@ -1,0 +1,3084 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Schedule &bull; Vickery CRM</title>
+    <link rel="icon" type="image/jpeg" href="/pages/img/crm-icon.jpg" />
+    <link rel="stylesheet" href="/pages/css/brand.css" />
+    <link rel="stylesheet" href="/pages/css/shell.css" />
+    <style>
+      /* ── Layout ─────────────────────────────────────────────────── */
+      .main-area { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+      .cal-wrap  { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+      /* ── Header bar ─────────────────────────────────────────────── */
+      .cal-hdr {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 10px 16px; border-bottom: 1px solid var(--line);
+        background: var(--panel); flex-shrink: 0;
+      }
+      .cal-hdr-nav { display: flex; align-items: center; gap: 4px; }
+      .cal-btn {
+        background: rgba(100,150,255,0.08); border: 1px solid var(--line);
+        color: var(--text); border-radius: 8px; padding: 5px 12px;
+        cursor: pointer; font-size: 13px; font-weight: 600;
+        transition: background 0.15s;
+      }
+      .cal-btn:hover { background: rgba(100,150,255,0.18); }
+      .cal-btn.today { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .cal-btn.today:hover { background: #2460c8; }
+      .cal-title {
+        font-size: 16px; font-weight: 800; color: var(--text);
+        min-width: 160px; text-align: center; font-family: var(--font-display);
+      }
+      .cal-hdr-mid { flex: 1; }
+      .cal-hdr-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .cal-select {
+        background: rgba(100,150,255,0.08); border: 1px solid var(--line);
+        color: var(--text); border-radius: 8px; padding: 5px 10px;
+        font-size: 13px; cursor: pointer;
+      }
+      .cal-select option { background: #0c1535; }
+      .view-toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+      .view-btn {
+        background: transparent; border: none; color: var(--muted);
+        padding: 5px 14px; cursor: pointer; font-size: 13px; font-weight: 600;
+        transition: background 0.15s, color 0.15s;
+      }
+      .view-btn.active { background: var(--blue); color: #fff; }
+      .view-btn:hover:not(.active) { background: rgba(100,150,255,0.12); color: var(--text); }
+      .toggle-lbl { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
+      .toggle-lbl input { accent-color: var(--blue); width: 14px; height: 14px; }
+      .unsched-badge {
+        background: #e53e3e; color: #fff; border-radius: 99px;
+        font-size: 11px; font-weight: 800; padding: 1px 6px; min-width: 18px; text-align: center;
+      }
+
+      /* ── Body split ────────────────────────────────────────────── */
+      .cal-body {
+        flex: 1; display: flex; min-height: 0; overflow: hidden;
+      }
+      .cal-main { flex: 1; min-width: 0; overflow: auto; }
+
+      /* ── Unscheduled drawer ─────────────────────────────────────── */
+      .cal-drawer {
+        width: 240px; flex-shrink: 0; border-left: 1px solid var(--line);
+        background: var(--panel2); display: flex; flex-direction: column;
+        overflow: hidden; transition: width 0.2s;
+      }
+      .cal-drawer.collapsed { width: 36px; }
+      .drawer-toggle {
+        display: flex; align-items: center; gap: 6px; padding: 10px 12px;
+        border-bottom: 1px solid var(--line); cursor: pointer;
+        font-size: 12px; font-weight: 700; color: var(--muted); flex-shrink: 0;
+        user-select: none;
+      }
+      .drawer-toggle-icon { font-size: 14px; transition: transform 0.2s; }
+      .cal-drawer.collapsed .drawer-toggle-icon { transform: rotate(180deg); }
+      .drawer-title { white-space: nowrap; overflow: hidden; }
+      .cal-drawer.collapsed .drawer-title { display: none; }
+      .drawer-list { flex: 1; overflow-y: auto; padding: 6px; }
+      .cal-drawer.collapsed .drawer-list { display: none; }
+      .drawer-chip {
+        background: rgba(100,150,255,0.08); border: 1px solid var(--line);
+        border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer;
+        transition: background 0.15s; font-size: 12px;
+      }
+      .drawer-chip:hover { background: rgba(100,150,255,0.18); }
+      .drawer-chip-name { font-weight: 700; color: var(--text); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .drawer-chip-meta { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .drawer-empty { color: var(--muted); font-size: 12px; text-align: center; padding: 20px 10px; }
+
+      /* ── Status chip colors ─────────────────────────────────────── */
+      .chip-confirmed { background: rgba(22,163,74,0.18); border-color: rgba(22,163,74,0.5); }
+      .chip-confirmed .chip-name { color: #4ade80; }
+      .chip-pending   { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.5); }
+      .chip-pending   .chip-name { color: #fbbf24; }
+      .chip-flagged   { background: rgba(249,115,22,0.18); border-color: rgba(249,115,22,0.5); }
+      .chip-flagged   .chip-name { color: #fb923c; }
+      .chip-cancelled { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); }
+      .chip-cancelled .chip-name { color: #f87171; }
+      .chip-scheduled { background: rgba(22,163,74,0.18); border-color: rgba(22,163,74,0.5); }
+      .chip-scheduled .chip-name { color: #4ade80; }
+
+      /* ── MONTH VIEW ─────────────────────────────────────────────── */
+      .mv-wrap { min-width: 560px; }
+      .mv-dow-row {
+        display: grid; grid-template-columns: repeat(7,1fr);
+        border-bottom: 1px solid var(--line);
+      }
+      .mv-dow {
+        padding: 8px 4px; text-align: center; font-size: 11px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+      }
+      .mv-grid { display: grid; grid-template-columns: repeat(7,1fr); }
+      .mv-cell {
+        min-height: 110px; border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line); padding: 4px;
+        position: relative; cursor: pointer; transition: background 0.12s;
+      }
+      .mv-cell:nth-child(7n) { border-right: none; }
+      .mv-cell:hover { background: rgba(100,150,255,0.06); }
+      .mv-cell.other-month { opacity: 0.4; }
+      .mv-cell.today { background: rgba(45,106,224,0.12); }
+      .mv-cell.today .mv-day-num { background: var(--blue); color: #fff; }
+      .mv-cell.weekend { background: rgba(0,0,0,0.12); }
+      .mv-cell.drop-over { background: rgba(45,106,224,0.25) !important; outline: 2px solid var(--blue); }
+      .mv-day-num {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px; border-radius: 50%;
+        font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 3px;
+      }
+      .mv-visit-badge {
+        font-size: 10px; font-weight: 800; color: var(--muted); margin-bottom: 2px;
+      }
+      .mv-chip {
+        display: block; width: 100%; text-align: left;
+        border: 1px solid var(--line); border-radius: 5px;
+        padding: 3px 6px; margin-bottom: 2px; cursor: grab;
+        font-size: 11px; font-weight: 600; position: relative;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        transition: opacity 0.15s;
+      }
+      .mv-chip:active { cursor: grabbing; }
+      .mv-chip.dragging { opacity: 0.4; }
+      .mv-chip.selected { outline: 2px solid var(--blue); outline-offset: 1px; }
+      .mv-chip .chip-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+      .mv-chip .chip-time { font-size: 10px; opacity: 0.75; }
+      .mv-more {
+        font-size: 11px; color: var(--muted); font-weight: 600;
+        padding: 2px 6px; cursor: pointer;
+      }
+      .mv-more:hover { color: var(--text); }
+
+      /* ── WEEK VIEW ──────────────────────────────────────────────── */
+      .wv-wrap { display: flex; flex-direction: column; min-width: 560px; }
+      .wv-head {
+        display: flex; flex-shrink: 0; border-bottom: 1px solid var(--line);
+        position: sticky; top: 0; z-index: 10; background: var(--panel);
+      }
+      .wv-time-gutter { width: 56px; flex-shrink: 0; border-right: 1px solid var(--line); }
+      .wv-day-heads { flex: 1; display: flex; }
+      .wv-day-head {
+        flex: 1; padding: 8px 4px; text-align: center; border-right: 1px solid var(--line);
+        font-size: 12px; cursor: pointer;
+      }
+      .wv-day-head:last-child { border-right: none; }
+      .wv-day-head.today .wv-day-num { background: var(--blue); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+      .wv-day-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+      .wv-day-num { font-size: 18px; font-weight: 800; color: var(--text); line-height: 1; }
+      .wv-allday-row {
+        display: flex; flex-shrink: 0; border-bottom: 1px solid var(--line);
+        min-height: 32px;
+      }
+      .wv-allday-label {
+        width: 56px; flex-shrink: 0; font-size: 10px; color: var(--muted);
+        display: flex; align-items: center; justify-content: center;
+        border-right: 1px solid var(--line);
+      }
+      .wv-allday-cols { flex: 1; display: flex; }
+      .wv-allday-col {
+        flex: 1; border-right: 1px solid var(--line); padding: 3px;
+        min-height: 28px;
+      }
+      .wv-allday-col:last-child { border-right: none; }
+      .wv-grid-body { display: flex; }
+      .wv-time-col {
+        width: 56px; flex-shrink: 0; border-right: 1px solid var(--line);
+        position: relative;
+      }
+      .wv-time-slot {
+        height: 64px; border-bottom: 1px solid var(--line2);
+        display: flex; align-items: flex-start; padding: 2px 6px 0;
+        font-size: 10px; color: rgba(220,232,255,0.40); font-weight: 600;
+        white-space: nowrap;
+      }
+      .wv-day-cols { flex: 1; display: flex; }
+      .wv-day-col {
+        flex: 1; border-right: 1px solid var(--line); position: relative;
+        cursor: pointer;
+      }
+      .wv-day-col:last-child { border-right: none; }
+      .wv-day-col.today-col { background: rgba(45,106,224,0.05); }
+      .wv-day-col.weekend-col { background: rgba(0,0,0,0.10); }
+      .wv-hour-line {
+        position: absolute; left: 0; right: 0;
+        border-top: 1px solid var(--line2); pointer-events: none;
+      }
+      .wv-hour-line.business { border-color: rgba(100,150,255,0.10); }
+      .wv-now-line {
+        position: absolute; left: 0; right: 0; height: 2px;
+        background: #e53e3e; z-index: 5; pointer-events: none;
+      }
+      .wv-now-line::before {
+        content: ""; position: absolute; left: -4px; top: -4px;
+        width: 10px; height: 10px; border-radius: 50%; background: #e53e3e;
+      }
+      .wv-chip {
+        position: absolute; left: 3px; right: 3px; min-height: 20px;
+        border-radius: 6px; border: 1px solid var(--line);
+        padding: 4px 6px; font-size: 11px; font-weight: 600;
+        cursor: grab; overflow: hidden; z-index: 2;
+        transition: opacity 0.15s, box-shadow 0.15s;
+        display: flex; flex-direction: column; gap: 1px;
+      }
+      .wv-chip:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.4); z-index: 3; }
+      .wv-chip:active { cursor: grabbing; }
+      .wv-chip.dragging { opacity: 0.4; }
+      .wv-chip.selected { outline: 2px solid #fff; outline-offset: 1px; }
+      .wv-chip .chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .wv-chip .chip-time { font-size: 10px; opacity: 0.75; }
+      .chip-nav-link {
+        position: absolute; top: 2px; right: 18px;
+        font-size: 11px; color: rgba(255,255,255,0.6); text-decoration: none;
+        z-index: 4; padding: 2px 4px; border-radius: 4px; line-height: 1;
+        display: none; background: rgba(0,0,0,0.2);
+      }
+      .wv-chip:hover .chip-nav-link,
+      .dv-chip:hover .chip-nav-link,
+      .mv-chip:hover .chip-nav-link { display: block; }
+      .chip-nav-link:hover { color: #fff; background: rgba(0,0,0,0.4); }
+      .chip-resize-handle {
+        position: absolute; bottom: 0; left: 0; right: 0; height: 7px;
+        cursor: ns-resize; background: transparent; z-index: 4; border-radius: 0 0 6px 6px;
+      }
+      .chip-resize-handle:hover { background: rgba(255,255,255,0.15); }
+      /* Confirmation modal */
+      .cal-modal-backdrop {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 500; display: none; align-items: center; justify-content: center;
+      }
+      .cal-modal-backdrop.show { display: flex; }
+      .cal-modal {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        padding: 24px; width: 320px; max-width: 90vw; display: flex; flex-direction: column; gap: 14px;
+      }
+      .cal-modal-title { font-size: 15px; font-weight: 800; color: var(--text); }
+      .cal-modal-body { display: flex; flex-direction: column; gap: 10px; }
+      .cal-modal-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+      .cal-modal input, .cal-modal select {
+        width: 100%; padding: 8px 10px; background: rgba(100,150,255,0.08);
+        border: 1px solid var(--line); color: var(--text); border-radius: 8px; font-size: 13px;
+      }
+      .cal-modal-footer { display: flex; gap: 8px; justify-content: flex-end; }
+      .cal-modal-cancel { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
+      .cal-modal-confirm { padding: 7px 14px; border-radius: 8px; border: none; background: var(--blue); color: #fff; cursor: pointer; font-size: 13px; font-weight: 700; }
+      .wv-drop-zone { position: absolute; inset: 0; z-index: 1; }
+      .wv-drop-indicator {
+        position: absolute; left: 0; right: 0; height: 2px;
+        background: var(--blue); z-index: 10; display: none; pointer-events: none;
+      }
+      .wv-day-col.drop-over .wv-drop-zone { background: rgba(45,106,224,0.15); }
+      .off-hours { background: rgba(0,0,0,0.18); }
+
+      /* ── DAY / DISPATCH VIEW ──────────────────────────────────────── */
+      .dv-wrap { overflow: auto; min-width: 600px; }
+      .dv-table {
+        display: grid; min-width: max-content;
+      }
+      .dv-head-row {
+        display: contents;
+      }
+      .dv-corner {
+        background: var(--panel); border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line); padding: 8px 10px;
+        font-size: 11px; font-weight: 700; color: var(--muted); position: sticky; left: 0; z-index: 5;
+        display: flex; align-items: center;
+      }
+      .dv-hour-head {
+        border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+        padding: 6px 4px; text-align: center; font-size: 11px; font-weight: 700;
+        color: var(--muted); background: var(--panel); position: sticky; top: 0; z-index: 4;
+      }
+      .dv-tech-name {
+        border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+        padding: 8px 10px; font-size: 12px; font-weight: 700; color: var(--text);
+        background: var(--panel2); position: sticky; left: 0; z-index: 3;
+        display: flex; align-items: center; min-width: 110px; white-space: nowrap;
+      }
+      .dv-tech-name.unassigned { color: var(--muted); font-style: italic; }
+      .dv-tech-cell {
+        border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line);
+        position: relative; height: 64px;
+      }
+      .dv-tech-cell:last-child { border-right: none; }
+      .dv-tech-cell.drop-over { background: rgba(45,106,224,0.2); }
+      .dv-chip {
+        position: absolute; top: 4px; bottom: 4px;
+        border-radius: 6px; border: 1px solid var(--line);
+        padding: 3px 5px; font-size: 11px; font-weight: 600;
+        cursor: grab; overflow: hidden; z-index: 2;
+        display: flex; flex-direction: column; gap: 1px;
+        min-width: 40px;
+      }
+      .dv-chip:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.4); z-index: 3; }
+      .dv-chip.dragging { opacity: 0.4; }
+      .dv-chip.selected { outline: 2px solid #fff; outline-offset: 1px; }
+      .dv-chip .chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chip-resize-handle-right {
+        position: absolute; top: 0; bottom: 0; right: 0; width: 7px;
+        cursor: ew-resize; background: transparent; z-index: 4; border-radius: 0 6px 6px 0;
+      }
+      .chip-resize-handle-right:hover { background: rgba(255,255,255,0.15); }
+
+      /* Shared-job pill in day view (secondary tech row) */
+      .dv-chip-shared {
+        position: relative;
+        display: flex; align-items: center; gap: 4px;
+        height: 20px; top: 2px; padding: 0 6px;
+        border-radius: 4px; border: 1px dashed rgba(100,150,255,0.55);
+        background: rgba(37,99,235,0.08); color: var(--muted);
+        font-size: 10px; font-weight: 600; z-index: 2; overflow: hidden;
+      }
+      .dv-chip-shared:hover { background: rgba(37,99,235,0.16); border-color: var(--blue); color: var(--text); }
+
+      /* ── Detail panel ──────────────────────────────────────────── */
+      .detail-panel {
+        position: fixed; top: 0; right: 0; bottom: 0; width: 360px;
+        background: var(--panel); border-left: 1px solid var(--line);
+        z-index: 200; transform: translateX(100%); transition: transform 0.25s ease;
+        display: flex; flex-direction: column; overflow: hidden;
+      }
+      .detail-panel.open { transform: translateX(0); }
+      .detail-backdrop {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+        z-index: 199; display: none;
+      }
+      .detail-backdrop.show { display: block; }
+      .detail-hdr {
+        display: flex; align-items: center; gap: 8px;
+        padding: 14px 16px; border-bottom: 1px solid var(--line); flex-shrink: 0;
+      }
+      .detail-close {
+        background: transparent; border: none; color: var(--muted);
+        font-size: 20px; cursor: pointer; line-height: 1; padding: 0;
+      }
+      .detail-close:hover { color: var(--text); }
+      .detail-title { font-size: 15px; font-weight: 800; color: var(--text); flex: 1; }
+      .detail-body { flex: 1; overflow-y: auto; padding: 16px; }
+      .detail-row { margin-bottom: 12px; }
+      .detail-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+      .detail-value { font-size: 13px; color: var(--text); word-break: break-word; }
+      .detail-status-badge {
+        display: inline-block; padding: 3px 10px; border-radius: 20px;
+        font-size: 12px; font-weight: 700; text-transform: capitalize;
+      }
+      .detail-footer { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+      .detail-btn {
+        display: block; width: 100%; padding: 8px 12px; border-radius: 8px;
+        border: 1px solid var(--line); background: rgba(100,150,255,0.08);
+        color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+        text-align: center; text-decoration: none; transition: background 0.15s;
+      }
+      .detail-btn:hover { background: rgba(100,150,255,0.18); }
+      .detail-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .detail-btn.primary:hover { background: #2460c8; }
+      .detail-btn.amber { background: hsl(38 90% 48%); border-color: hsl(38 90% 48%); color: #000; }
+      .detail-btn.amber:hover { background: hsl(38 90% 40%); }
+
+      /* ── Bulk action bar ──────────────────────────────────────── */
+      .bulk-bar {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 12px; padding: 10px 16px;
+        display: flex; align-items: center; gap: 10px;
+        z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        font-size: 13px; color: var(--text);
+      }
+      .bulk-bar.hidden { display: none; }
+      .bulk-bar-count { font-weight: 700; }
+      .bulk-btn { padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: rgba(100,150,255,0.1); color: var(--text); cursor: pointer; font-size: 12px; font-weight: 600; }
+      .bulk-btn:hover { background: rgba(100,150,255,0.22); }
+      .bulk-btn.danger { color: #f87171; border-color: rgba(239,68,68,0.4); }
+
+      /* ── Loading / error ──────────────────────────────────────── */
+      .cal-loading {
+        display: flex; align-items: center; justify-content: center;
+        height: 200px; color: var(--muted); font-size: 14px;
+      }
+      .cal-error {
+        color: #f87171; padding: 20px; font-size: 13px;
+      }
+
+      /* ── MAP VIEW ────────────────────────────────────────────── */
+      .map-view-wrap { position: relative; width: 100%; height: 100%; min-height: 400px; }
+      /* Clip (don't scroll) calMain when the map is rendered inside it */
+      .cal-main:has(.map-view-wrap),
+      .cal-main.map-view-active { overflow: hidden; }
+      .map-ctrl-panel {
+        position: absolute; top: 12px; left: 12px; right: 12px; z-index: 10;
+        display: flex; flex-direction: column; gap: 6px; pointer-events: all;
+        max-width: 220px;
+      }
+      .map-status {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--text);
+        max-width: 200px;
+      }
+      .map-btn {
+        padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line);
+        background: var(--panel); color: var(--text);
+        font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+        transition: background 0.15s; white-space: nowrap;
+      }
+      @media (max-width: 768px) {
+        .map-ctrl-panel {
+          top: 8px; left: 8px; right: 8px;
+          max-width: calc(50vw - 16px);
+        }
+        .map-status, .map-gps-badge { max-width: none; box-sizing: border-box; width: 100%; }
+        .map-btn { width: 100%; box-sizing: border-box; white-space: normal; }
+      }
+      .map-btn:hover:not(:disabled) { background: rgba(100,150,255,0.18); }
+      .map-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .map-btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .map-btn-primary:hover:not(:disabled) { background: #2460c8; }
+      .map-btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
+      .map-btn-success:hover:not(:disabled) { background: #15803d; }
+      .map-pin {
+        width: 30px; height: 30px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 12px; font-weight: 800; border: 2px solid rgba(255,255,255,0.7);
+        cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        transition: transform 0.15s; user-select: none;
+      }
+      .map-pin:hover { transform: scale(1.18); }
+      .map-truck-pin {
+        width: 36px; height: 36px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        border: 2.5px solid rgba(255,255,255,0.9);
+        cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+        background: #2563eb; transition: transform 0.15s; user-select: none;
+      }
+      .map-truck-pin:hover { transform: scale(1.15); }
+      .map-truck-pin svg { width: 18px; height: 18px; display: block; }
+      .map-gps-badge {
+        background: rgba(30,30,40,0.92); border: 1px solid rgba(239,68,68,0.55);
+        color: #f87171; border-radius: 8px; padding: 5px 10px;
+        font-size: 11px; font-weight: 700; max-width: 200px;
+        display: flex; align-items: center; gap: 5px;
+      }
+      .map-gps-badge.online { border-color: rgba(74,222,128,0.45); color: #4ade80; }
+      .mapboxgl-popup-content { background: #fff; padding: 12px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); }
+      .map-popup-name { font-size: 14px; font-weight: 800; color: #111827; margin-bottom: 3px; }
+      .map-popup-addr { font-size: 12px; color: #6b7280; margin-bottom: 4px; line-height: 1.4; }
+      .map-popup-time { font-size: 11px; color: #9ca3af; margin-bottom: 8px; }
+      .map-popup-row { display: flex; gap: 6px; flex-wrap: wrap; }
+      .map-popup-btn {
+        padding: 5px 11px; border-radius: 7px; border: none;
+        font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+        display: inline-flex; align-items: center; font-family: inherit;
+      }
+      .map-popup-nav  { background: #2d6ae0; color: #fff; }
+      .map-popup-open { background: #e5e7eb; color: #111827; }
+
+      /* ── Visibility helpers ──────────────────────────────────────── */
+      @media (min-width: 769px) { .mobile-only { display: none !important; } }
+      @media (max-width: 768px) { .desktop-only { display: none !important; } }
+
+      /* ── Icon buttons ────────────────────────────────────────────── */
+      .cal-icon-btn {
+        background: rgba(100,150,255,0.08); border: 1px solid var(--line);
+        color: var(--text); border-radius: 8px; padding: 6px 10px;
+        cursor: pointer; font-size: 15px; line-height: 1; flex-shrink: 0;
+        transition: background 0.15s;
+      }
+      .cal-icon-btn:hover { background: rgba(100,150,255,0.18); }
+
+      /* ── GCal compact dot badge ──────────────────────────────────── */
+      #gcalSyncBadge {
+        display: none; align-items: center; gap: 4px;
+        padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line);
+        background: rgba(100,150,255,0.08); text-decoration: none;
+        color: var(--text); font-size: 11px; font-weight: 700; flex-shrink: 0;
+      }
+      #gcalSyncBadge.visible { display: flex; }
+
+      /* ── Active filter chips bar ─────────────────────────────────── */
+      .cal-filter-bar {
+        display: none; align-items: center; gap: 6px;
+        padding: 5px 10px; flex-wrap: wrap; flex-shrink: 0;
+        border-bottom: 1px solid var(--line); background: var(--panel);
+      }
+      .cal-filter-bar.has-filters { display: flex; }
+      .filter-chip {
+        display: inline-flex; align-items: center; gap: 4px;
+        background: rgba(45,106,224,0.18); border: 1px solid rgba(45,106,224,0.45);
+        color: var(--text); border-radius: 20px; padding: 3px 10px;
+        font-size: 12px; font-weight: 700; cursor: pointer; user-select: none;
+      }
+      .filter-chip-x { font-size: 14px; margin-left: 2px; opacity: 0.7; }
+      .filter-bar-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+      /* ── Shared sheet backdrop ───────────────────────────────────── */
+      .sheet-backdrop {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 300; display: none;
+      }
+      .sheet-backdrop.show { display: block; }
+
+      /* ── Bottom sheet ────────────────────────────────────────────── */
+      .bottom-sheet {
+        position: fixed; left: 0; right: 0; bottom: 0;
+        background: var(--panel); border-radius: 16px 16px 0 0;
+        border-top: 1px solid var(--line); z-index: 310;
+        transform: translateY(100%); transition: transform 0.22s cubic-bezier(.4,0,.2,1);
+        max-height: 82vh; display: flex; flex-direction: column; overflow: hidden;
+      }
+      .bottom-sheet.open { transform: translateY(0); }
+      .sheet-handle {
+        width: 36px; height: 4px; border-radius: 2px;
+        background: rgba(255,255,255,0.18); margin: 10px auto 4px; flex-shrink: 0;
+      }
+      .sheet-title { font-size: 15px; font-weight: 800; color: var(--text); padding: 4px 16px 12px; flex-shrink: 0; }
+      .sheet-body { overflow-y: auto; flex: 1; }
+      .sheet-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 13px 16px; border-bottom: 1px solid var(--line2);
+      }
+      .sheet-row:last-child { border-bottom: none; }
+      .sheet-row-label { font-size: 13px; font-weight: 600; color: var(--text); }
+      .sheet-row select {
+        background: rgba(100,150,255,0.08); border: 1px solid var(--line);
+        color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 13px; min-width: 140px;
+      }
+      .sheet-row select option { background: #0c1535; }
+      .sheet-footer { padding: 12px 16px 28px; flex-shrink: 0; border-top: 1px solid var(--line2); }
+      .sheet-apply-btn {
+        width: 100%; padding: 12px; border-radius: 12px;
+        background: var(--blue); border: none; color: #fff;
+        font-size: 14px; font-weight: 800; cursor: pointer;
+      }
+      .sheet-apply-btn:hover { filter: brightness(1.07); }
+
+      /* ── Overflow menu items ─────────────────────────────────────── */
+      .overflow-item {
+        display: flex; align-items: center; gap: 12px;
+        padding: 15px 18px; border-bottom: 1px solid var(--line2);
+        cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none;
+      }
+      .overflow-item:last-child { border-bottom: none; }
+      .overflow-item:hover { background: rgba(255,255,255,0.04); }
+      .overflow-item-icon { font-size: 18px; width: 26px; text-align: center; }
+
+      /* ── Unscheduled sheet chips ─────────────────────────────────── */
+      .unsched-sheet-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 32px 16px; }
+
+      /* ── Floating FAB ────────────────────────────────────────────── */
+      .cal-fab-wrap {
+        position: fixed; right: 18px; bottom: 24px;
+        z-index: 200; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+      }
+      .cal-fab {
+        width: 54px; height: 54px; border-radius: 50%;
+        background: var(--blue); border: none; color: #fff;
+        font-size: 28px; cursor: pointer;
+        box-shadow: 0 4px 18px rgba(45,106,224,0.5);
+        display: flex; align-items: center; justify-content: center;
+        transition: transform 0.2s, box-shadow 0.2s; line-height: 1;
+      }
+      .cal-fab:hover { box-shadow: 0 6px 24px rgba(45,106,224,0.65); }
+      .cal-fab.open { transform: rotate(45deg); }
+      .fab-speed-dial {
+        display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+        opacity: 0; pointer-events: none; transform: translateY(8px);
+        transition: opacity 0.18s, transform 0.18s;
+      }
+      .fab-speed-dial.open { opacity: 1; pointer-events: all; transform: translateY(0); }
+      .fab-action { display: flex; align-items: center; gap: 10px; }
+      .fab-action-lbl {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 8px; padding: 6px 13px; font-size: 13px; font-weight: 700;
+        color: var(--text); white-space: nowrap; cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      }
+      .fab-action-lbl:hover { background: rgba(100,150,255,0.14); }
+      .fab-action-btn {
+        width: 40px; height: 40px; border-radius: 50%;
+        background: var(--panel2); border: 1px solid var(--line);
+        color: var(--text); font-size: 16px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.35); transition: background 0.15s;
+      }
+      .fab-action-btn:hover { background: rgba(100,150,255,0.18); }
+
+      /* ── Floating unscheduled badge (mobile only) ────────────────── */
+      .unsched-float-btn {
+        background: var(--panel); border: 1px solid rgba(239,68,68,0.5);
+        border-radius: 20px; padding: 6px 14px;
+        color: #f87171; font-size: 13px; font-weight: 800; cursor: pointer;
+        display: flex; align-items: center; gap: 6px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.35); white-space: nowrap;
+      }
+      .unsched-float-btn:hover { background: rgba(239,68,68,0.12); }
+
+      /* ── Mobile schedule tweaks ──────────────────────────────────── */
+      @media (max-width: 768px) {
+        .cal-hdr { padding: 7px 10px; gap: 5px; }
+        .cal-title { font-size: 14px; min-width: 0; }
+        .cal-btn { padding: 5px 9px; font-size: 12px; }
+        .view-btn { padding: 5px 11px; font-size: 12px; }
+        .mv-cell { min-height: 76px; }
+        .mv-chip { font-size: 10px; padding: 2px 4px; }
+        .mv-chip .chip-time { display: none; }
+        .wv-time-gutter, .wv-allday-label, .wv-time-col { width: 38px; }
+        .wv-time-slot { font-size: 9px; padding: 2px 3px 0; }
+      }
+
+      /* ── Hide quick-add FAB (we use our own speed-dial on this page) */
+      #ve-qa-fab { display: none !important; }
+
+      /* ── Multi-tech indicator on day/week chips ───────────────────── */
+      .chip-multitechs {
+        display: inline-flex; align-items: center; gap: 2px;
+        font-size: 9px; font-weight: 800; letter-spacing: 0;
+        background: rgba(255,255,255,0.15); border-radius: 4px;
+        padding: 1px 4px; margin-left: 3px; flex-shrink: 0;
+      }
+      /* Tech name line shown inside week-view chips when 1+ techs assigned */
+      .wv-chip .chip-tech {
+        font-size: 10px; opacity: 0.65;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+    </style>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Vickery CRM" />
+</head>
+  <body>
+    <div class="app-shell">
+      <div class="sidebar" id="sidebarMount"></div>
+      <main class="main-area">
+        <div class="cal-wrap">
+
+          <!-- ── Header ───────────────────────────────────────── -->
+          <div class="cal-hdr">
+            <div class="cal-hdr-nav">
+              <button class="cal-btn today" id="calToday">Today</button>
+              <button class="cal-btn" id="calPrev">&#8249;</button>
+              <button class="cal-btn" id="calNext">&#8250;</button>
+              <span class="cal-title" id="calTitle">Loading…</span>
+              <input type="date" id="calDateJump" class="cal-select desktop-only" title="Jump to date"
+                style="padding:4px 8px;font-size:12px;cursor:pointer;" />
+            </div>
+            <div class="cal-hdr-mid"></div>
+            <div class="cal-hdr-controls">
+              <!-- Desktop: inline selects -->
+              <select class="cal-select desktop-only" id="filterTech">
+                <option value="">All Techs</option>
+              </select>
+              <select class="cal-select desktop-only" id="filterStatus">
+                <option value="">All Statuses</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="pending">Pending</option>
+                <option value="flagged">Flagged</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <label class="toggle-lbl desktop-only"><input type="checkbox" id="hideWeekends"> Hide weekends</label>
+              <!-- GCal dot (always visible once loaded) -->
+              <a id="gcalSyncBadge" href="/crm/settings?tab=gcal" title="Google Calendar Sync">
+                <span id="gcalSyncDot" style="width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block;"></span>
+                <span id="gcalSyncLabel" class="desktop-only">GCal</span>
+              </a>
+              <!-- Desktop: unscheduled drawer toggle -->
+              <button class="cal-btn desktop-only" id="drawerToggle" style="display:flex;align-items:center;gap:5px;">
+                Unscheduled <span class="unsched-badge" id="unschedBadge">0</span>
+              </button>
+              <!-- Mobile: filter icon -->
+              <button class="cal-icon-btn mobile-only" id="filterBtn" aria-label="Filters" title="Filters">&#9965;</button>
+              <!-- View toggle: Map is desktop-only -->
+              <div class="view-toggle">
+                <button class="view-btn active" data-view="month">Month</button>
+                <button class="view-btn" data-view="week">Week</button>
+                <button class="view-btn" data-view="day">Day</button>
+                <button class="view-btn desktop-only" data-view="map">Map</button>
+              </div>
+              <!-- Overflow menu (always visible) -->
+              <button class="cal-icon-btn" id="overflowBtn" aria-label="More options" title="More options">&#8942;</button>
+            </div>
+          </div>
+
+          <!-- ── Active filter chips (shown when filters active) ── -->
+          <div class="cal-filter-bar" id="filterChipsBar"></div>
+
+          <!-- ── Body ─────────────────────────────────────────── -->
+          <div class="cal-body">
+            <div class="cal-main" id="calMain">
+              <div class="cal-loading">Loading schedule…</div>
+            </div>
+            <aside class="cal-drawer desktop-only" id="calDrawer">
+              <div class="drawer-toggle" id="drawerToggleInner">
+                <span class="drawer-toggle-icon">&#8249;</span>
+                <span class="drawer-title">Unscheduled jobs</span>
+              </div>
+              <div class="drawer-list" id="drawerList"></div>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ── Job detail panel ─────────────────────────────────── -->
+    <div class="detail-backdrop" id="detailBackdrop"></div>
+    <div class="detail-panel" id="detailPanel">
+      <div class="detail-hdr">
+        <button class="detail-close" id="detailClose">&times;</button>
+        <div class="detail-title" id="detailTitle">Job Details</div>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+      <div class="detail-footer" id="detailFooter"></div>
+    </div>
+
+    <!-- ── Bulk action bar ──────────────────────────────────── -->
+    <div class="bulk-bar hidden" id="bulkBar">
+      <span class="bulk-bar-count" id="bulkCount">0 selected</span>
+      <button class="bulk-btn" id="bulkDeselect">Clear</button>
+      <button class="bulk-btn" id="bulkReschedule">Reschedule All</button>
+      <button class="bulk-btn" id="bulkReassign">Reassign All</button>
+      <button class="bulk-btn danger" id="bulkCancel" style="display:none;">Cancel Selected</button>
+    </div>
+
+    <!-- Reschedule modal -->
+    <div class="cal-modal-backdrop" id="rescheduleModal">
+      <div class="cal-modal">
+        <div class="cal-modal-title" id="rescheduleModalTitle">Reschedule Jobs</div>
+        <div class="cal-modal-body">
+          <div>
+            <div class="cal-modal-label">New Date</div>
+            <input type="date" id="rescheduleDate">
+          </div>
+          <div>
+            <div class="cal-modal-label">New Time (optional)</div>
+            <input type="time" id="rescheduleTime" placeholder="Leave blank to keep existing">
+          </div>
+        </div>
+        <div class="cal-modal-footer">
+          <button class="cal-modal-cancel" id="rescheduleCancel">Cancel</button>
+          <button class="cal-modal-confirm" id="rescheduleConfirm">Reschedule All</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reassign modal -->
+    <div class="cal-modal-backdrop" id="reassignModal">
+      <div class="cal-modal">
+        <div class="cal-modal-title" id="reassignModalTitle">Reassign Jobs</div>
+        <div class="cal-modal-body">
+          <div>
+            <div class="cal-modal-label">Assign To</div>
+            <select id="reassignTech">
+              <option value="">— Unassigned —</option>
+            </select>
+          </div>
+        </div>
+        <div class="cal-modal-footer">
+          <button class="cal-modal-cancel" id="reassignCancel">Cancel</button>
+          <button class="cal-modal-confirm" id="reassignConfirm">Reassign All</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reschedule Request modal -->
+    <div class="cal-modal-backdrop" id="rescheduleRequestModal">
+      <div class="cal-modal">
+        <div class="cal-modal-title">Request Reschedule</div>
+        <div class="cal-modal-body">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:12px;" id="rescheduleReqDesc">
+            An SMS will be sent to the customer with two tap links — Accept or Decline.
+          </div>
+          <div>
+            <div class="cal-modal-label">Proposed New Date</div>
+            <input type="date" id="rescheduleReqDate">
+          </div>
+          <div>
+            <div class="cal-modal-label">Proposed New Time</div>
+            <input type="time" id="rescheduleReqTime">
+          </div>
+          <div id="rescheduleReqStatus" style="margin-top:10px;font-size:13px;display:none;"></div>
+        </div>
+        <div class="cal-modal-footer">
+          <button class="cal-modal-cancel" id="rescheduleReqCancel">Cancel</button>
+          <button class="cal-modal-confirm" id="rescheduleReqSend">Send SMS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Shared sheet backdrop ────────────────────────────── -->
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+    <!-- ── Filter bottom sheet (mobile) ─────────────────────── -->
+    <div class="bottom-sheet" id="filterSheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Filters</div>
+      <div class="sheet-body">
+        <div class="sheet-row">
+          <span class="sheet-row-label">Technician</span>
+          <select id="sheetFilterTech">
+            <option value="">All Techs</option>
+          </select>
+        </div>
+        <div class="sheet-row">
+          <span class="sheet-row-label">Status</span>
+          <select id="sheetFilterStatus">
+            <option value="">All Statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="pending">Pending</option>
+            <option value="flagged">Flagged</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="sheet-row">
+          <span class="sheet-row-label">Hide Weekends</span>
+          <input type="checkbox" id="sheetHideWeekends" style="width:18px;height:18px;accent-color:var(--blue);flex-shrink:0;">
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button class="sheet-apply-btn" id="filterSheetApply">Apply Filters</button>
+      </div>
+    </div>
+
+    <!-- ── Unscheduled bottom sheet (mobile) ─────────────────── -->
+    <div class="bottom-sheet" id="unschedSheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Unscheduled Jobs</div>
+      <div class="sheet-body" id="unschedSheetList">
+        <div class="unsched-sheet-empty">No unscheduled jobs</div>
+      </div>
+    </div>
+
+    <!-- ── Overflow menu sheet ───────────────────────────────── -->
+    <div class="bottom-sheet" id="overflowSheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-body">
+        <div class="overflow-item" id="overflowMapView">
+          <span class="overflow-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span> Map View
+        </div>
+        <div class="overflow-item" id="overflowRefresh">
+          <span class="overflow-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span> Refresh
+        </div>
+        <a class="overflow-item" href="/crm/settings?tab=gcal">
+          <span class="overflow-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> Google Calendar Settings
+        </a>
+      </div>
+    </div>
+
+    <!-- ── Floating FAB ──────────────────────────────────────── -->
+    <div class="cal-fab-wrap" id="calFabWrap">
+      <!-- Mobile: floating unscheduled badge -->
+      <button class="unsched-float-btn mobile-only" id="unschedFloatBtn" style="display:none;" aria-label="Unscheduled jobs">
+        &#9888; Unscheduled <span id="unschedFloatCount">0</span>
+      </button>
+      <!-- Speed-dial options (bottom to top order) -->
+      <div class="fab-speed-dial" id="fabSpeedDial">
+        <div class="fab-action">
+          <span class="fab-action-lbl" data-fab="task">New Task</span>
+          <button class="fab-action-btn" data-fab="task" aria-label="New Task">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="fab-action">
+          <span class="fab-action-lbl" data-fab="block">Block Time</span>
+          <button class="fab-action-btn" data-fab="block" aria-label="Block Time">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          </button>
+        </div>
+        <div class="fab-action">
+          <span class="fab-action-lbl" data-fab="estimate">New Estimate</span>
+          <button class="fab-action-btn" data-fab="estimate" aria-label="New Estimate">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          </button>
+        </div>
+        <div class="fab-action">
+          <span class="fab-action-lbl" data-fab="job">New Job</span>
+          <button class="fab-action-btn" data-fab="job" aria-label="New Job">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </button>
+        </div>
+      </div>
+      <!-- Main FAB -->
+      <button class="cal-fab" id="calFab" aria-label="Add new">+</button>
+    </div>
+
+    <script src="/pages/js/api.js"></script>
+    <script src="/pages/js/shell.js"></script>
+    <script>
+    (function () {
+      "use strict";
+
+      // ── Constants ──────────────────────────────────────────────────
+      const HOUR_PX     = 64;
+      const START_HOUR  = 7;
+      const END_HOUR    = 20;  // exclusive
+      const BIZ_START   = 8;
+      const BIZ_END     = 18;
+      const DAYS_SHORT  = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+      const DAYS_LONG   = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+      const MONTHS      = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const MAX_CHIPS_MONTH = 3; // max chips to show before "+N more"
+
+      // ── State ──────────────────────────────────────────────────────
+      // Hydrate view from URL query param (?view=map|day|week|month)
+      const _qv = new URLSearchParams(window.location.search).get("view");
+      const _VALID_VIEWS = new Set(["month", "week", "day", "map"]);
+      const S = {
+        view:        _VALID_VIEWS.has(_qv) ? _qv : "month",
+        cursor:      new Date(),
+        bookings:    [],
+        unscheduled: [],
+        staff:       [],
+        tz:          "America/Chicago",
+        filterTech:  "",
+        filterStatus:"",
+        hideWeekends:false,
+        drawerOpen:  true,
+        selected:    new Set(),
+        loading:     false,
+        dragging:    null,
+        dragTargetDate: null,
+        dragTargetHour: null,
+        dragTargetTech: null,
+      };
+
+      // ── DOM refs ───────────────────────────────────────────────────
+      const calMain     = document.getElementById("calMain");
+      const calTitle    = document.getElementById("calTitle");
+      const calDrawer   = document.getElementById("calDrawer");
+      const drawerList  = document.getElementById("drawerList");
+      const unschedBadge= document.getElementById("unschedBadge");
+
+      // ── New sheet / FAB refs ────────────────────────────────────────
+      const sheetBackdrop    = document.getElementById("sheetBackdrop");
+      const filterSheet      = document.getElementById("filterSheet");
+      const unschedSheet     = document.getElementById("unschedSheet");
+      const overflowSheet    = document.getElementById("overflowSheet");
+      const filterChipsBar   = document.getElementById("filterChipsBar");
+      const unschedSheetList = document.getElementById("unschedSheetList");
+      const unschedFloatBtn  = document.getElementById("unschedFloatBtn");
+      const unschedFloatCount= document.getElementById("unschedFloatCount");
+      const calFab           = document.getElementById("calFab");
+      const fabSpeedDial     = document.getElementById("fabSpeedDial");
+      const sheetFilterTech   = document.getElementById("sheetFilterTech");
+      const sheetFilterStatus = document.getElementById("sheetFilterStatus");
+      const sheetHideWeekends = document.getElementById("sheetHideWeekends");
+
+      // ── Sheet open/close ────────────────────────────────────────────
+      let _activeSheet = null;
+      function openSheet(el) {
+        if (_activeSheet && _activeSheet !== el) _activeSheet.classList.remove("open");
+        _activeSheet = el;
+        el.classList.add("open");
+        sheetBackdrop.classList.add("show");
+        closeFab();
+      }
+      function closeSheet() {
+        if (_activeSheet) {
+          _activeSheet.classList.remove("open");
+          _activeSheet.style.transform = "";
+          _activeSheet.style.transition = "";
+        }
+        _activeSheet = null;
+        sheetBackdrop.classList.remove("show");
+      }
+      sheetBackdrop.addEventListener("click", closeSheet);
+
+      // ── Swipe-to-dismiss for bottom sheets ─────────────────────────────
+      function attachSwipeToDismiss(sheet) {
+        let startY = 0;
+        let currentY = 0;
+        let dragging = false;
+
+        sheet.addEventListener("touchstart", function (e) {
+          const body = sheet.querySelector(".sheet-body");
+          if (body && body.scrollTop > 0) {
+            dragging = false;
+            return;
+          }
+          startY = e.touches[0].clientY;
+          currentY = startY;
+          dragging = true;
+          sheet.style.transition = "none";
+        }, { passive: true });
+
+        sheet.addEventListener("touchmove", function (e) {
+          if (!dragging) return;
+          currentY = e.touches[0].clientY;
+          const dy = currentY - startY;
+          if (dy > 0) {
+            sheet.style.transform = "translateY(" + dy + "px)";
+          } else if (dy < -12) {
+            dragging = false;
+            sheet.style.transition = "";
+            sheet.style.transform = "";
+          }
+        }, { passive: true });
+
+        sheet.addEventListener("touchend", function () {
+          if (!dragging) return;
+          dragging = false;
+          const dy = currentY - startY;
+          sheet.style.transition = "";
+          if (dy > 80) {
+            sheet.style.transform = "";
+            closeSheet();
+          } else {
+            sheet.style.transform = "";
+          }
+        });
+
+        sheet.addEventListener("touchcancel", function () {
+          dragging = false;
+          sheet.style.transition = "";
+          sheet.style.transform = "";
+        });
+      }
+
+      attachSwipeToDismiss(filterSheet);
+      attachSwipeToDismiss(unschedSheet);
+      attachSwipeToDismiss(overflowSheet);
+
+      // ── FAB open/close ──────────────────────────────────────────────
+      function openFab()   { calFab.classList.add("open");    fabSpeedDial.classList.add("open"); }
+      function closeFab()  { calFab.classList.remove("open"); fabSpeedDial.classList.remove("open"); }
+      function toggleFab() { calFab.classList.contains("open") ? closeFab() : openFab(); }
+      calFab.addEventListener("click", () => { closeSheet(); toggleFab(); });
+
+      // ── Active filter chips ─────────────────────────────────────────
+      function updateFilterChips() {
+        const chips = [];
+        if (S.filterTech) {
+          const name = (S.staff || []).find(t => t.staff_id === S.filterTech)?.name || S.filterTech;
+          chips.push({ label: name, clear: () => { S.filterTech = ""; syncFiltersUI(); renderAll(); } });
+        }
+        if (S.filterStatus) {
+          const cap = S.filterStatus.charAt(0).toUpperCase() + S.filterStatus.slice(1);
+          chips.push({ label: cap, clear: () => { S.filterStatus = ""; syncFiltersUI(); renderAll(); } });
+        }
+        if (S.hideWeekends) {
+          chips.push({ label: "No weekends", clear: () => { S.hideWeekends = false; syncFiltersUI(); renderAll(); } });
+        }
+        if (!chips.length) {
+          filterChipsBar.classList.remove("has-filters");
+          filterChipsBar.innerHTML = "";
+          return;
+        }
+        filterChipsBar.classList.add("has-filters");
+        filterChipsBar.innerHTML =
+          `<span class="filter-bar-label">Active:</span>` +
+          chips.map((c, i) =>
+            `<span class="filter-chip" data-chip="${i}">${c.label}<span class="filter-chip-x"> ×</span></span>`
+          ).join("") +
+          `<span class="filter-chip" id="clearAllChips" style="background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.4);color:#f87171;">Clear all</span>`;
+        filterChipsBar.querySelectorAll(".filter-chip[data-chip]").forEach(el => {
+          el.addEventListener("click", () => chips[Number(el.dataset.chip)].clear());
+        });
+        document.getElementById("clearAllChips")?.addEventListener("click", () => {
+          S.filterTech = ""; S.filterStatus = ""; S.hideWeekends = false;
+          syncFiltersUI(); renderAll();
+        });
+      }
+
+      // Keep all filter controls in sync with S state
+      function syncFiltersUI() {
+        const ft = document.getElementById("filterTech");
+        const fs = document.getElementById("filterStatus");
+        const hw = document.getElementById("hideWeekends");
+        if (ft) ft.value = S.filterTech;
+        if (fs) fs.value = S.filterStatus;
+        if (hw) hw.checked = S.hideWeekends;
+        if (sheetFilterTech)   sheetFilterTech.value   = S.filterTech;
+        if (sheetFilterStatus) sheetFilterStatus.value  = S.filterStatus;
+        if (sheetHideWeekends) sheetHideWeekends.checked = S.hideWeekends;
+        updateFilterChips();
+      }
+
+      // Populate tech dropdowns (desktop select + sheet select)
+      function populateTechDropdowns() {
+        const opts = `<option value="">All Techs</option>` +
+          (S.staff || []).map(t => `<option value="${esc(t.staff_id)}">${esc(t.name)}</option>`).join("");
+        const ft = document.getElementById("filterTech");
+        if (ft) { ft.innerHTML = opts; ft.value = S.filterTech; }
+        if (sheetFilterTech) { sheetFilterTech.innerHTML = opts; sheetFilterTech.value = S.filterTech; }
+      }
+      const detailPanel = document.getElementById("detailPanel");
+      const detailBackdrop = document.getElementById("detailBackdrop");
+      const detailBody  = document.getElementById("detailBody");
+      const detailFooter= document.getElementById("detailFooter");
+      const detailTitle = document.getElementById("detailTitle");
+      const filterTech  = document.getElementById("filterTech");
+      const filterStatus= document.getElementById("filterStatus");
+      const bulkBar     = document.getElementById("bulkBar");
+      const bulkCount   = document.getElementById("bulkCount");
+      const hideWkInput = document.getElementById("hideWeekends");
+
+      // ── Helpers ────────────────────────────────────────────────────
+      function esc(s) {
+        return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      }
+
+      function chipClass(status) {
+        const s = String(status || "").toLowerCase().replace(/[\s-_]+/g,"");
+        if (s === "confirmed" || s === "booked")   return "chip-confirmed";
+        if (s === "pending")                        return "chip-pending";
+        if (s === "flagged")                        return "chip-flagged";
+        if (s === "cancelled" || s === "noshow")   return "chip-cancelled";
+        if (s === "scheduled")                      return "chip-scheduled";
+        return "chip-pending";
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return "";
+        try {
+          return new Intl.DateTimeFormat("en-US", {
+            timeZone: S.tz, hour: "numeric", minute: "2-digit", hour12: true,
+          }).format(new Date(iso));
+        } catch { return ""; }
+      }
+
+      function fmtShortDate(dateStr) {
+        if (!dateStr) return "";
+        try {
+          const d = new Date(dateStr + "T12:00:00");
+          return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(d);
+        } catch { return dateStr; }
+      }
+
+      function fmtDuration(mins) {
+        const m = Number(mins) || 0;
+        if (!m) return "";
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        if (h && r) return `${h}h ${r}m`;
+        if (h)      return `${h}h`;
+        return `${r}m`;
+      }
+
+      function todayStr() {
+        return new Intl.DateTimeFormat("en-CA", { timeZone: S.tz }).format(new Date());
+      }
+
+      // Convert a local date + hour + minute in the scheduler's timezone to UTC ISO.
+      // Uses the Intl offset-probing trick from the server-side code.
+      function localToUtcIso(dateStr, hour, minute) {
+        const tz = S.tz;
+        // Build a "naïve UTC" guess at the requested date+time
+        const guessUtc = new Date(`${dateStr}T${String(hour).padStart(2,"0")}:${String(minute).padStart(2,"0")}:00Z`);
+        // Find what local time the guess maps to
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false,
+        }).formatToParts(guessUtc);
+        const lh = Number(parts.find(p => p.type === "hour")?.value   || hour);
+        const lm = Number(parts.find(p => p.type === "minute")?.value || minute);
+        // Compute offset and adjust
+        const diffMs = ((hour - lh) * 60 + (minute - lm)) * 60000;
+        return new Date(guessUtc.getTime() + diffMs).toISOString();
+      }
+
+      // Keep same UTC time, change just the date portion (for month-view reschedule)
+      function changeDate(isoStr, newDateStr) {
+        if (!isoStr) return newDateStr + "T13:00:00.000Z"; // default to 8 AM Central
+        // isoStr e.g. "2026-04-06T18:00:00.000Z"
+        const timePart = isoStr.slice(10); // "T18:00:00.000Z"
+        return newDateStr + timePart;
+      }
+
+      function dateStr(y, m, d) {
+        return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+      }
+
+      function addDays(dateS, n) {
+        const d = new Date(dateS + "T12:00:00");
+        d.setDate(d.getDate() + n);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function diffDays(a, b) {
+        return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+      }
+
+      function weekStart(date) {
+        const d = new Date(date);
+        const dow = d.getDay();
+        d.setDate(d.getDate() - dow);
+        return d;
+      }
+
+      // ── Status badge HTML ─────────────────────────────────────────
+      function statusBadgeHtml(status) {
+        const cls = chipClass(status);
+        const colorMap = {
+          "chip-confirmed": "#4ade80",
+          "chip-scheduled": "#4ade80",
+          "chip-pending":   "#fbbf24",
+          "chip-flagged":   "#fb923c",
+          "chip-cancelled": "#f87171",
+        };
+        const c = colorMap[cls] || "#60a5fa";
+        return `<span class="detail-status-badge" style="background:${c}20;color:${c};border:1px solid ${c}50;">${esc(status)}</span>`;
+      }
+
+      // ── Filter & booking helpers ──────────────────────────────────
+      function bookingHasTech(b, techId) {
+        if (!techId) return true;
+        if (b.assigned_tech_id === techId) return true;
+        if (b.assigned_tech_ids) {
+          return b.assigned_tech_ids.split(",").map(s => s.trim()).includes(techId);
+        }
+        return false;
+      }
+
+      function filteredBookings() {
+        let list = S.bookings;
+        if (S.filterTech) {
+          list = list.filter(b => bookingHasTech(b, S.filterTech));
+        }
+        if (S.filterStatus) {
+          list = list.filter(b => b.status.toLowerCase() === S.filterStatus);
+        }
+        return list;
+      }
+
+      // ── API ───────────────────────────────────────────────────────
+      async function loadData() {
+        S.loading = true;
+        calMain.innerHTML = '<div class="cal-loading">Loading schedule…</div>';
+
+        const y  = S.cursor.getFullYear();
+        const mo = S.cursor.getMonth();         // 0-indexed
+        const mn = mo + 1;                      // 1-indexed month number
+        let start, end;
+        if (S.view === "month") {
+          // Start = first of current month (1-indexed month)
+          start = `${y}-${String(mn).padStart(2,"0")}-01`;
+          // End = mid-way into the following month (covers the tail of the grid)
+          const ne = mn === 12 ? 1 : mn + 1;
+          const ye = mn === 12 ? y + 1 : y;
+          end = `${ye}-${String(ne).padStart(2,"0")}-14`;
+          // Extend start back to cover the Sunday before the 1st
+          const firstDow = new Date(start + "T12:00:00").getDay();
+          if (firstDow > 0) start = addDays(start, -firstDow);
+        } else if (S.view === "week") {
+          const ws = weekStart(S.cursor);
+          start = ws.toISOString().slice(0, 10);
+          end   = addDays(start, 6);
+        } else {
+          start = end = new Intl.DateTimeFormat("en-CA", { timeZone: S.tz }).format(S.cursor);
+        }
+
+        try {
+          const r = await fetch(`/api/schedule/calendar?start=${start}&end=${end}`);
+          const d = await r.json();
+          if (!d.ok) throw new Error(d.error || "API error");
+          S.bookings    = d.bookings    || [];
+          S.unscheduled = d.unscheduled || [];
+          S.staff       = d.staff       || [];
+          S.tz          = d.timezone    || S.tz;
+          populateTechFilter();
+          renderAll();
+        } catch (err) {
+          calMain.innerHTML = `<div class="cal-error">Error loading schedule: ${esc(err.message)}</div>`;
+        } finally {
+          S.loading = false;
+        }
+      }
+
+      async function patchBooking(bookingId, updates) {
+        const r = await fetch(`/api/schedule/bookings/${bookingId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updates),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || "Patch failed");
+        return d.booking;
+      }
+
+      // ── Populate filters ─────────────────────────────────────────
+      function populateTechFilter() {
+        populateTechDropdowns();
+      }
+
+      // ── Render all ────────────────────────────────────────────────
+      function renderAll() {
+        updateTitle();
+        updateUnschedBadge();
+        updateFilterChips();
+        renderDrawer();
+        updateBulkBar();
+        calMain.classList.toggle("map-view-active", S.view === "map");
+        if (S.view === "month") renderMonth();
+        else if (S.view === "week") renderWeek();
+        else if (S.view === "map") renderMap().catch(e => console.error("renderMap:", e));
+        else renderDay();
+      }
+
+      function updateTitle() {
+        const y  = S.cursor.getFullYear();
+        const m  = S.cursor.getMonth();
+        if (S.view === "month") {
+          calTitle.textContent = `${MONTHS[m]} ${y}`;
+        } else if (S.view === "map") {
+          const d = new Intl.DateTimeFormat("en-US", {
+            timeZone: S.tz, weekday: "long", month: "long", day: "numeric", year: "numeric",
+          }).format(S.cursor);
+          calTitle.textContent = `Map · ${d}`;
+        } else if (S.view === "week") {
+          const ws = weekStart(S.cursor);
+          const we = new Date(ws); we.setDate(we.getDate() + 6);
+          const ms = MONTHS[ws.getMonth()]; const me = MONTHS[we.getMonth()];
+          if (ms === me) {
+            calTitle.textContent = `${ms} ${ws.getDate()}–${we.getDate()}, ${y}`;
+          } else {
+            calTitle.textContent = `${ms} ${ws.getDate()} – ${me} ${we.getDate()}, ${y}`;
+          }
+        } else {
+          const d = new Intl.DateTimeFormat("en-US", {
+            timeZone: S.tz, weekday: "long", month: "long", day: "numeric", year: "numeric",
+          }).format(S.cursor);
+          calTitle.textContent = d;
+        }
+      }
+
+      function updateUnschedBadge() {
+        const n = S.unscheduled.length;
+        unschedBadge.textContent = n;
+        unschedBadge.style.display = n ? "inline-block" : "none";
+        // Update mobile floating badge
+        if (unschedFloatCount) unschedFloatCount.textContent = n;
+        if (unschedFloatBtn)   unschedFloatBtn.style.display = n ? "flex" : "none";
+      }
+
+      function updateBulkBar() {
+        if (S.selected.size === 0) {
+          bulkBar.classList.add("hidden");
+        } else {
+          bulkBar.classList.remove("hidden");
+          bulkCount.textContent = `${S.selected.size} selected`;
+        }
+      }
+
+      // ── MONTH VIEW ────────────────────────────────────────────────
+      function renderMonth() {
+        const y = S.cursor.getFullYear();
+        const m = S.cursor.getMonth();
+        const today = todayStr();
+        const bookings = filteredBookings();
+
+        // Group bookings by local_date
+        const byDate = {};
+        for (const b of bookings) {
+          if (!b.local_date) continue;
+          (byDate[b.local_date] = byDate[b.local_date] || []).push(b);
+        }
+
+        // Build 6-week grid starting from Sunday before month start
+        const firstDay = new Date(y, m, 1);
+        const gridStart = new Date(firstDay);
+        gridStart.setDate(gridStart.getDate() - firstDay.getDay());
+
+        const DOWS = S.hideWeekends ? ["Mon","Tue","Wed","Thu","Fri"] : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+        const COLS = DOWS.length;
+
+        let html = `<div class="mv-wrap"><div class="mv-dow-row" style="grid-template-columns:repeat(${COLS},1fr);">`;
+        for (const d of DOWS) html += `<div class="mv-dow">${d}</div>`;
+        html += `</div><div class="mv-grid" style="grid-template-columns:repeat(${COLS},1fr);">`;
+
+        const totalCells = COLS * 6;
+        let cursor = new Date(gridStart);
+        // Adjust for weekend hiding: start on Monday if hiding weekends
+        if (S.hideWeekends && cursor.getDay() === 0) cursor.setDate(cursor.getDate() + 1);
+
+        for (let i = 0; i < totalCells; i++) {
+          const dow = cursor.getDay();
+          if (S.hideWeekends && (dow === 0 || dow === 6)) {
+            cursor.setDate(cursor.getDate() + 1);
+            i--;
+            continue;
+          }
+          const ds        = cursor.toISOString().slice(0, 10);
+          const isToday   = ds === today;
+          const otherMonth= cursor.getMonth() !== m;
+          const isWeekend = dow === 0 || dow === 6;
+          const dayJobs   = byDate[ds] || [];
+          const dayNum    = cursor.getDate();
+
+          let cls = "mv-cell";
+          if (isToday)    cls += " today";
+          if (otherMonth) cls += " other-month";
+          if (isWeekend && !S.hideWeekends) cls += " weekend";
+
+          html += `<div class="${cls}" data-date="${ds}" data-droptarget="true">`;
+          html += `<div class="mv-day-num">${dayNum}</div>`;
+          if (dayJobs.length > 1) {
+            html += `<div class="mv-visit-badge">${dayJobs.length} visits</div>`;
+          }
+
+          const showJobs = dayJobs.slice(0, MAX_CHIPS_MONTH);
+          for (const b of showJobs) {
+            const selected = S.selected.has(b.booking_id) ? " selected" : "";
+            html += `<div class="mv-chip ${chipClass(b.status)}${selected}" draggable="true"
+              data-id="${esc(b.booking_id)}" data-date="${ds}" style="position:relative;">
+              <span class="chip-name">${esc(b.customer_name || "—")}</span>
+              <span class="chip-time">${b.schedule_block || fmtTime(b.scheduled_datetime) || "Block"}</span>
+              ${b.address ? `<a class="chip-nav-link" href="${navHref(b.address)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Navigate">&#10132;</a>` : ""}
+            </div>`;
+          }
+          if (dayJobs.length > MAX_CHIPS_MONTH) {
+            html += `<div class="mv-more" data-date="${ds}">+${dayJobs.length - MAX_CHIPS_MONTH} more</div>`;
+          }
+          html += `</div>`;
+          cursor.setDate(cursor.getDate() + 1);
+        }
+
+        html += `</div></div>`;
+        calMain.innerHTML = html;
+        setupMonthEvents();
+      }
+
+      function setupMonthEvents() {
+        // Chip click / drag
+        calMain.querySelectorAll(".mv-chip").forEach(chip => {
+          chip.addEventListener("click", e => {
+            e.stopPropagation();
+            const id = chip.dataset.id;
+            if (e.shiftKey) {
+              // Multi-select
+              if (S.selected.has(id)) S.selected.delete(id);
+              else S.selected.add(id);
+              chip.classList.toggle("selected", S.selected.has(id));
+              updateBulkBar();
+            } else {
+              openDetail(id);
+            }
+          });
+          chip.addEventListener("dragstart", e => {
+            S.dragging = chip.dataset.id;
+            chip.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+          });
+          chip.addEventListener("dragend", () => {
+            chip.classList.remove("dragging");
+            S.dragging = null;
+            calMain.querySelectorAll(".mv-cell.drop-over").forEach(c => c.classList.remove("drop-over"));
+          });
+        });
+
+        // Cell drop targets
+        calMain.querySelectorAll(".mv-cell[data-droptarget]").forEach(cell => {
+          cell.addEventListener("click", e => {
+            if (e.target.closest(".mv-chip")) return; // chip handled by chip listener
+            if (S.selected.size > 0) return; // bulk mode – ignore cell clicks
+            const ds = cell.dataset.date;
+            if (ds) window.location.href = `/crm/new?date=${ds}`;
+          });
+          cell.addEventListener("dragover", e => {
+            if (!S.dragging) return;
+            e.preventDefault(); e.dataTransfer.dropEffect = "move";
+            cell.classList.add("drop-over");
+          });
+          cell.addEventListener("dragleave", () => cell.classList.remove("drop-over"));
+          cell.addEventListener("drop", async e => {
+            e.preventDefault();
+            cell.classList.remove("drop-over");
+            if (!S.dragging) return;
+            const newDate = cell.dataset.date;
+            const booking = S.bookings.find(b => b.booking_id === S.dragging);
+            if (!booking || !newDate) return;
+
+            // Keep the same time-of-day (UTC), just change the calendar date
+            const newDt = changeDate(booking.scheduled_datetime, newDate);
+
+            try {
+              await patchBooking(S.dragging, { scheduled_datetime: newDt });
+              await loadData();
+            } catch (err) {
+              alert("Failed to reschedule: " + err.message);
+            }
+          });
+        });
+
+        // "+N more" shows all for that day
+        calMain.querySelectorAll(".mv-more").forEach(el => {
+          el.addEventListener("click", e => {
+            e.stopPropagation();
+            const ds = el.dataset.date;
+            showDayBookings(ds);
+          });
+        });
+      }
+
+      function showDayBookings(dateStr) {
+        // Switch to day view for that date
+        S.cursor = new Date(dateStr + "T12:00:00");
+        S.view = "day";
+        document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === "day"));
+        loadData();
+      }
+
+      // ── WEEK VIEW ─────────────────────────────────────────────────
+      function renderWeek() {
+        const ws = weekStart(S.cursor);
+        const today = todayStr();
+        const bookings = filteredBookings();
+        const totalHours = END_HOUR - START_HOUR;
+        const totalPx = totalHours * HOUR_PX;
+
+        // Build 7 days
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(ws); d.setDate(d.getDate() + i);
+          days.push({ date: d.toISOString().slice(0, 10), dow: d.getDay(), d });
+        }
+        const visibleDays = S.hideWeekends ? days.filter(d => d.dow !== 0 && d.dow !== 6) : days;
+
+        // Group bookings by date
+        const byDate = {};
+        const allDay  = {};
+        for (const b of bookings) {
+          if (!b.local_date) continue;
+          // Items with a specific scheduled_datetime go into the time grid;
+          // items with only a schedule_block (no time) go to the all-day row.
+          if (b.scheduled_datetime) {
+            (byDate[b.local_date] = byDate[b.local_date] || []).push(b);
+          } else {
+            (allDay[b.local_date] = allDay[b.local_date] || []).push(b);
+          }
+        }
+
+        let html = `<div class="wv-wrap">`;
+
+        // Day headers
+        html += `<div class="wv-head"><div class="wv-time-gutter"></div><div class="wv-day-heads">`;
+        for (const day of visibleDays) {
+          const isToday = day.date === today;
+          html += `<div class="wv-day-head${isToday ? " today" : ""}" data-date="${day.date}">
+            <div class="wv-day-label">${DAYS_SHORT[day.dow]}</div>
+            <div class="wv-day-num">${day.d.getDate()}</div>
+          </div>`;
+        }
+        html += `</div></div>`;
+
+        // All-day row
+        html += `<div class="wv-allday-row"><div class="wv-allday-label">All day</div><div class="wv-allday-cols">`;
+        for (const day of visibleDays) {
+          const chips = (allDay[day.date] || []);
+          html += `<div class="wv-allday-col">`;
+          for (const b of chips) {
+            html += `<div class="mv-chip ${chipClass(b.status)}" draggable="true" data-id="${esc(b.booking_id)}" style="margin-bottom:2px;position:relative;">
+              <span class="chip-name">${esc(b.customer_name || "—")}</span>
+              ${b.address ? `<a class="chip-nav-link" href="${navHref(b.address)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Navigate">&#10132;</a>` : ""}
+            </div>`;
+          }
+          html += `</div>`;
+        }
+        html += `</div></div>`;
+
+        // Time grid
+        html += `<div class="wv-grid-body"><div class="wv-time-col">`;
+        for (let h = START_HOUR; h < END_HOUR; h++) {
+          const label = h === 0 ? "12 AM" : h < 12 ? `${h} AM` : h === 12 ? "12 PM" : `${h - 12} PM`;
+          html += `<div class="wv-time-slot">${label}</div>`;
+        }
+        html += `</div><div class="wv-day-cols">`;
+
+        for (const day of visibleDays) {
+          const isToday = day.date === today;
+          const isWknd  = day.dow === 0 || day.dow === 6;
+          let colCls = "wv-day-col";
+          if (isToday) colCls += " today-col";
+          if (isWknd)  colCls += " weekend-col";
+          html += `<div class="${colCls}" data-date="${day.date}" style="height:${totalPx}px;" data-droptarget="true">`;
+
+          // Hour dividers
+          for (let h = START_HOUR; h < END_HOUR; h++) {
+            const topPx = (h - START_HOUR) * HOUR_PX;
+            const isBiz = h >= BIZ_START && h < BIZ_END;
+            html += `<div class="wv-hour-line${isBiz ? " business" : ""}" style="top:${topPx}px;"></div>`;
+          }
+          // Off-hours overlay
+          if (BIZ_START > START_HOUR) {
+            html += `<div class="off-hours" style="position:absolute;top:0;left:0;right:0;height:${(BIZ_START-START_HOUR)*HOUR_PX}px;pointer-events:none;"></div>`;
+          }
+          if (BIZ_END < END_HOUR) {
+            const offTop = (BIZ_END - START_HOUR) * HOUR_PX;
+            html += `<div class="off-hours" style="position:absolute;top:${offTop}px;left:0;right:0;bottom:0;pointer-events:none;"></div>`;
+          }
+
+          // Now line
+          if (isToday) {
+            const now = new Date();
+            const nowH = now.getHours() + now.getMinutes() / 60;
+            if (nowH >= START_HOUR && nowH < END_HOUR) {
+              const nowTop = (nowH - START_HOUR) * HOUR_PX;
+              html += `<div class="wv-now-line" style="top:${nowTop}px;"></div>`;
+            }
+          }
+
+          // Job chips — merge duplicate bookings for the same job before layout
+          const rawDayBookings = byDate[day.date] || [];
+          const dayBookings = mergeWeekBookings(rawDayBookings);
+          // Layout: detect overlapping chips and offset them
+          const positioned = layoutBookings(dayBookings);
+          for (const { b, left, width } of positioned) {
+            const startH = b.local_hour + b.local_min / 60;
+            const endH   = startH + (b.duration_minutes / 60);
+            const topPx  = Math.max(0, (startH - START_HOUR) * HOUR_PX);
+            const hPx    = Math.max(22, (endH - startH) * HOUR_PX - 2);
+            const selected = S.selected.has(b.booking_id) ? " selected" : "";
+            const techLine = b._techNames && b._techNames.length
+              ? `<span class="chip-tech">${esc(b._techNames.join(" + "))}</span>` : "";
+            html += `<div class="wv-chip ${chipClass(b.status)}${selected}"
+              draggable="true" data-id="${esc(b.booking_id)}" data-dur="${b.duration_minutes}"
+              style="top:${topPx}px;height:${hPx}px;left:${left}%;width:${width}%;">
+              <span class="chip-name">${esc(b.customer_name || "—")}</span>
+              ${techLine}
+              <span class="chip-time">${fmtTime(b.scheduled_datetime)}</span>
+              ${b.address ? `<a class="chip-nav-link" href="${navHref(b.address)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Navigate">&#10132;</a>` : ""}
+              <div class="chip-resize-handle" title="Drag to resize"></div>
+            </div>`;
+          }
+          html += `</div>`;
+        }
+        html += `</div></div></div>`;
+        calMain.innerHTML = html;
+        setupWeekDayEvents();
+      }
+
+      // Merge duplicate bookings caused by multi-tech assignment
+      // (two separate rows for the same job → collapse into one chip showing "Dave + Ryan")
+      function mergeWeekBookings(bookings) {
+        const groups = new Map();
+        const order  = [];
+        for (const b of bookings) {
+          // Stable job identity: prefer quote_id (shared by all tech-rows for same job),
+          // fall back to address + date + time (avoids merging different jobs for same customer)
+          const key = (b.quote_id)
+            ? `q:${b.quote_id}`
+            : `${b.address || b.customer_name}|${b.local_date}|${b.local_hour}:${String(b.local_min || 0).padStart(2,"0")}`;
+          if (groups.has(key)) {
+            const g = groups.get(key);
+            const addName = n => { if (n && !g._techNames.includes(n)) g._techNames.push(n); };
+            if (b.assigned_tech_name)  addName(b.assigned_tech_name);
+            if (b.assigned_tech_names) b.assigned_tech_names.forEach(addName);
+          } else {
+            const techNames = [];
+            const addName = n => { if (n && !techNames.includes(n)) techNames.push(n); };
+            if (b.assigned_tech_name)  addName(b.assigned_tech_name);
+            if (b.assigned_tech_names) b.assigned_tech_names.forEach(addName);
+            const merged = { ...b, _techNames: techNames };
+            groups.set(key, merged);
+            order.push(merged);
+          }
+        }
+        return order;
+      }
+
+      // Layout bookings with per-chip overlap groups (Google Calendar style)
+      function layoutBookings(bookings) {
+        if (!bookings.length) return [];
+        const sorted = [...bookings].sort((a, b) => (a.local_hour + a.local_min/60) - (b.local_hour + b.local_min/60));
+        const items = sorted.map(b => ({
+          b,
+          startH: b.local_hour + b.local_min / 60,
+          endH:   b.local_hour + b.local_min / 60 + Math.max(b.duration_minutes / 60 || 1, 0.25),
+          col: 0, numCols: 1,
+        }));
+        // Greedy column assignment
+        const colEnds = [];
+        for (const item of items) {
+          let col = 0;
+          while (colEnds[col] !== undefined && colEnds[col] > item.startH + 0.01) col++;
+          item.col = col;
+          colEnds[col] = item.endH;
+        }
+        // Per-chip numCols: count columns active during this event's span
+        for (const item of items) {
+          let maxCol = item.col;
+          for (const other of items) {
+            if (other === item) continue;
+            if (other.startH < item.endH - 0.01 && other.endH > item.startH + 0.01) {
+              maxCol = Math.max(maxCol, other.col);
+            }
+          }
+          item.numCols = maxCol + 1;
+        }
+        return items.map(item => ({
+          b:     item.b,
+          left:  3 + item.col * (94 / item.numCols),
+          width: 94 / item.numCols - 2,
+        }));
+      }
+
+      function setupWeekDayEvents() {
+        setupChipEvents(".wv-chip", "week");
+        setupChipEvents(".mv-chip[data-id]", "week");   // all-day/block chips in week header row
+        setupColumnDropEvents(".wv-day-col[data-droptarget]", "week");
+        setupResizeDrag(".wv-chip");
+
+        // Header day click → switch to day view
+        calMain.querySelectorAll(".wv-day-head").forEach(head => {
+          head.addEventListener("click", () => {
+            S.cursor = new Date(head.dataset.date + "T12:00:00");
+            S.view   = "day";
+            document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === "day"));
+            loadData();
+          });
+        });
+
+        // Empty column click → new booking
+        calMain.querySelectorAll(".wv-day-col[data-droptarget]").forEach(col => {
+          col.addEventListener("click", e => {
+            if (e.target.closest(".wv-chip")) return;
+            const dateS = col.dataset.date;
+            if (!dateS) return;
+            const relY  = e.clientY - col.getBoundingClientRect().top;
+            const dropH = START_HOUR + relY / HOUR_PX;
+            const hour  = Math.min(Math.max(Math.floor(dropH), START_HOUR), END_HOUR - 1);
+            window.location.href = `/crm/new?date=${dateS}&hour=${hour}`;
+          });
+        });
+      }
+
+      function setupChipEvents(selector, viewType) {
+        calMain.querySelectorAll(selector).forEach(chip => {
+          chip.addEventListener("click", e => {
+            e.stopPropagation();
+            const id = chip.dataset.id;
+            if (e.shiftKey) {
+              if (S.selected.has(id)) S.selected.delete(id);
+              else S.selected.add(id);
+              chip.classList.toggle("selected", S.selected.has(id));
+              updateBulkBar();
+            } else {
+              openDetail(id);
+            }
+          });
+          chip.addEventListener("dragstart", e => {
+            S.dragging = chip.dataset.id;
+            chip.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+          });
+          chip.addEventListener("dragend", () => {
+            chip.classList.remove("dragging");
+            S.dragging = null;
+            calMain.querySelectorAll(".drop-over").forEach(c => c.classList.remove("drop-over"));
+          });
+        });
+      }
+
+      function setupColumnDropEvents(selector, viewType) {
+        calMain.querySelectorAll(selector).forEach(col => {
+          col.addEventListener("dragover", e => {
+            if (!S.dragging) return;
+            e.preventDefault(); e.dataTransfer.dropEffect = "move";
+            col.classList.add("drop-over");
+            // Show time indicator for week/day views
+          });
+          col.addEventListener("dragleave", e => {
+            if (!col.contains(e.relatedTarget)) col.classList.remove("drop-over");
+          });
+          col.addEventListener("drop", async e => {
+            e.preventDefault();
+            col.classList.remove("drop-over");
+            if (!S.dragging) return;
+            const booking = S.bookings.find(b => b.booking_id === S.dragging);
+            if (!booking) return;
+
+            const newDate = col.dataset.date || col.dataset.techDate || booking.local_date;
+            const techId  = col.dataset.techId || null;
+
+            // Calculate drop time from Y position
+            const rect   = col.getBoundingClientRect();
+            const relY   = e.clientY - rect.top;
+            const dropH  = START_HOUR + relY / HOUR_PX;
+            const snapH  = Math.floor(dropH * 2) / 2; // snap to 30-min
+            const hour   = Math.min(Math.max(Math.floor(snapH), START_HOUR), END_HOUR - 1);
+            const min    = snapH % 1 >= 0.5 ? 30 : 0;
+
+            // Build new ISO datetime in local timezone, then convert to UTC
+            const newDt = localToUtcIso(newDate, hour, min);
+
+            const updates = { scheduled_datetime: newDt };
+            if (techId !== null) updates.assigned_tech_id = techId;
+
+            try {
+              await patchBooking(S.dragging, updates);
+              await loadData();
+            } catch (err) {
+              alert("Failed to reschedule: " + err.message);
+            }
+          });
+        });
+      }
+
+      // ── DAY / DISPATCH VIEW ──────────────────────────────────────
+      function renderDay() {
+        const today = todayStr();
+        const curDate = new Intl.DateTimeFormat("en-CA", { timeZone: S.tz }).format(S.cursor);
+        const bookings = filteredBookings().filter(b => b.local_date === curDate);
+
+        const hours = [];
+        for (let h = BIZ_START; h <= BIZ_END; h++) {
+          hours.push(h);
+        }
+        const HOUR_COL_PX = 88;
+        const TECH_COL_PX = 160;
+        const ROW_PX      = 72;
+        const COLS = hours.length + 1; // +1 for tech name col
+
+        // Build tech rows
+        const techRows = [{ id: "", name: "Unassigned" }];
+        for (const s of S.staff) {
+          techRows.push({ id: s.staff_id, name: s.name || `${s.first_name} ${s.last_name}`.trim() });
+        }
+        if (techRows.length === 1 && S.staff.length === 0) {
+          // No staff data yet — just show unassigned
+        }
+
+        // Group bookings by tech — primary tech gets the full chip,
+        // secondary techs get a slim ghost to avoid visual duplication.
+        const byTech = {};
+        for (const b of bookings) {
+          const primaryId = b.assigned_tech_id || "";
+          const secondaryIds = b.assigned_tech_ids
+            ? b.assigned_tech_ids.split(",").map(s => s.trim()).filter(id => id && id !== primaryId)
+            : [];
+          const allIds = primaryId ? [primaryId, ...secondaryIds] : [""];
+
+          // Primary bucket — full chip
+          const primaryKey = allIds[0];
+          (byTech[primaryKey] = byTech[primaryKey] || []).push({ ...b, _dvRole: "primary" });
+
+          // Secondary buckets — ghost chip
+          for (const sid of secondaryIds) {
+            (byTech[sid] = byTech[sid] || []).push({ ...b, _dvRole: "secondary" });
+          }
+        }
+
+        // Also get block/all-day bookings (unassigned to any tech)
+        const blockBookings = filteredBookings().filter(b =>
+          b.local_date === curDate && b.schedule_block && !b.assigned_tech_id && !b.assigned_tech_ids
+        );
+
+        const totalW = TECH_COL_PX + hours.length * HOUR_COL_PX;
+
+        let html = `<div class="dv-wrap"><div class="dv-table" style="grid-template-columns:${TECH_COL_PX}px repeat(${hours.length},${HOUR_COL_PX}px);">`;
+
+        // Header row: corner + hour labels
+        html += `<div class="dv-corner">Technician</div>`;
+        for (const h of hours) {
+          const label = h === 12 ? "12 PM" : h < 12 ? `${h} AM` : `${h-12} PM`;
+          html += `<div class="dv-hour-head">${label}</div>`;
+        }
+
+        // Tech rows
+        for (const tech of techRows) {
+          const techBookings = byTech[tech.id] || [];
+
+          // Tech name cell
+          const cls = tech.id ? "dv-tech-name" : "dv-tech-name unassigned";
+          html += `<div class="${cls}">${esc(tech.name)}<br><span style="font-size:10px;font-weight:400;color:var(--muted);">${techBookings.length} job${techBookings.length !== 1 ? "s" : ""}</span></div>`;
+
+          // Hour cells
+          for (const h of hours) {
+            html += `<div class="dv-tech-cell" data-tech-id="${esc(tech.id)}" data-hour="${h}" data-date="${curDate}" data-droptarget="true" style="position:relative;">`;
+
+            // Jobs in this hour
+            const hBookings = techBookings.filter(b => {
+              const bh = b.local_hour;
+              const bEnd = bh + (b.duration_minutes / 60 || 1);
+              return bh <= h && bEnd > h;
+            });
+
+            for (const b of hBookings) {
+              // Only render chip at the starting hour to avoid duplicates
+              if (b.local_hour !== h) continue;
+              const durH = (b.duration_minutes || 60) / 60;
+              const leftPx = (b.local_hour + b.local_min / 60 - h) * HOUR_COL_PX;
+              const chipW  = Math.min(
+                HOUR_COL_PX * Math.ceil(durH) - 6,
+                HOUR_COL_PX * (durH)
+              );
+              const selected = S.selected.has(b.booking_id) ? " selected" : "";
+              // Count distinct techs for multi-tech badge
+              const _techIds = new Set();
+              if (b.assigned_tech_id) _techIds.add(b.assigned_tech_id);
+              if (b.assigned_tech_ids) b.assigned_tech_ids.split(",").map(s => s.trim()).filter(Boolean).forEach(id => _techIds.add(id));
+              const _multiTech = _techIds.size > 1 ? `<span class="chip-multitechs">${_techIds.size} techs</span>` : "";
+
+              if (b._dvRole === "secondary") {
+                // Shared-job pill — secondary tech sees a clean "also assigned" tag
+                html += `<div class="dv-chip-shared" data-id="${esc(b.booking_id)}"
+                  style="left:${leftPx + 3}px;width:${Math.max(40, chipW - 4)}px;cursor:pointer;" title="Shared job — click to view">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(b.customer_name || "—")}</span>
+                  <span style="font-size:9px;opacity:0.7;flex-shrink:0;">${fmtTime(b.scheduled_datetime)}</span>
+                </div>`;
+              } else {
+                html += `<div class="dv-chip ${chipClass(b.status)}${selected}"
+                  draggable="true" data-id="${esc(b.booking_id)}" data-dur="${b.duration_minutes}"
+                  style="left:${leftPx + 3}px;width:${Math.max(40, chipW - 4)}px;position:relative;">
+                  <span class="chip-name">${esc(b.customer_name || "—")}</span>${_multiTech}
+                  <span class="chip-time" style="font-size:10px;opacity:0.7;">${fmtTime(b.scheduled_datetime)}</span>
+                  ${b.address ? `<a class="chip-nav-link" href="${navHref(b.address)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Navigate">&#10132;</a>` : ""}
+                  <div class="chip-resize-handle-right" title="Drag to resize"></div>
+                </div>`;
+              }
+            }
+            html += `</div>`;
+          }
+        }
+
+        // Block bookings section (below the grid)
+        if (blockBookings.length) {
+          html += `<div class="dv-tech-name" style="grid-column:1/-1;border-top:2px solid var(--line);padding:10px 12px;color:var(--muted);">Block / All-Day Jobs</div>`;
+          html += `<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);">`;
+          for (const b of blockBookings) {
+            html += `<div class="mv-chip ${chipClass(b.status)}" data-id="${esc(b.booking_id)}" style="width:auto;display:inline-flex;gap:6px;cursor:pointer;position:relative;">
+              <span class="chip-name">${esc(b.customer_name || "—")}</span>
+              <span class="chip-time">${esc(b.schedule_block || "Block")}</span>
+              ${b.address ? `<a class="chip-nav-link" href="${navHref(b.address)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Navigate">&#10132;</a>` : ""}
+            </div>`;
+          }
+          html += `</div>`;
+        }
+
+        html += `</div></div>`;
+        calMain.innerHTML = html;
+        setupDayEvents(curDate);
+        setupResizeDragHoriz(".dv-chip", HOUR_COL_PX);
+      }
+
+      function setupDayEvents(curDate) {
+        setupChipEvents(".dv-chip", "day");
+        setupChipEvents(".mv-chip[data-id]", "day");
+        // Shared-job pill click → open the detail panel
+        calMain.querySelectorAll(".dv-chip-shared[data-id]").forEach(el => {
+          el.addEventListener("click", e => { e.stopPropagation(); openDetail(el.dataset.id); });
+        });
+
+        // Drop into tech/hour cells
+        calMain.querySelectorAll(".dv-tech-cell[data-droptarget]").forEach(cell => {
+          cell.addEventListener("dragover", e => {
+            if (!S.dragging) return;
+            e.preventDefault(); e.dataTransfer.dropEffect = "move";
+            cell.classList.add("drop-over");
+          });
+          cell.addEventListener("dragleave", e => {
+            if (!cell.contains(e.relatedTarget)) cell.classList.remove("drop-over");
+          });
+          cell.addEventListener("drop", async e => {
+            e.preventDefault();
+            cell.classList.remove("drop-over");
+            if (!S.dragging) return;
+            const booking = S.bookings.find(b => b.booking_id === S.dragging);
+            if (!booking) return;
+
+            const techId = cell.dataset.techId || "";
+            const hour   = Number(cell.dataset.hour);
+            const newDt  = localToUtcIso(curDate, hour, 0);
+
+            const updates = {
+              scheduled_datetime: newDt,
+              assigned_tech_id: techId,
+            };
+
+            try {
+              await patchBooking(S.dragging, updates);
+              await loadData();
+            } catch (err) {
+              alert("Failed to assign: " + err.message);
+            }
+          });
+        });
+
+        // Empty cell click → new booking
+        calMain.querySelectorAll(".dv-tech-cell[data-droptarget]").forEach(cell => {
+          cell.addEventListener("click", e => {
+            if (e.target.closest(".dv-chip") || e.target.closest(".dv-chip-shared")) return;
+            const techId = cell.dataset.techId || "";
+            const hour   = cell.dataset.hour;
+            const params = new URLSearchParams({ date: curDate, hour });
+            if (techId) params.set("tech_id", techId);
+            window.location.href = `/crm/new?${params}`;
+          });
+        });
+      }
+
+      // ── Resize drag (week/day chip bottom-edge → adjust duration) ─
+      function setupResizeDrag(chipSelector) {
+        calMain.querySelectorAll(chipSelector).forEach(chip => {
+          const handle = chip.querySelector(".chip-resize-handle");
+          if (!handle) return;
+          handle.addEventListener("mousedown", e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const bookingId = chip.dataset.id;
+            if (!bookingId) return;
+            const startY  = e.clientY;
+            const startH  = chip.getBoundingClientRect().height;
+
+            function onMove(ev) {
+              const delta  = ev.clientY - startY;
+              const newH   = Math.max(HOUR_PX / 4, startH + delta);
+              chip.style.height = newH + "px";
+              const mins = Math.round((newH / HOUR_PX) * 60 / 15) * 15;
+              const timeEl = chip.querySelector(".chip-time");
+              if (timeEl) timeEl.textContent = fmtDuration(mins);
+            }
+
+            async function onUp(ev) {
+              document.removeEventListener("mousemove", onMove);
+              document.removeEventListener("mouseup", onUp);
+              const finalH  = chip.getBoundingClientRect().height;
+              const newMins = Math.max(15, Math.round((finalH / HOUR_PX) * 60 / 15) * 15);
+              try {
+                await patchBooking(bookingId, { duration_minutes: newMins });
+                await loadData();
+              } catch (err) {
+                alert("Failed to resize: " + err.message);
+              }
+            }
+
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+          });
+        });
+      }
+
+      // ── Horizontal resize drag (day-view chip right-edge → adjust duration) ─
+      function setupResizeDragHoriz(chipSelector, hourColPx) {
+        calMain.querySelectorAll(chipSelector).forEach(chip => {
+          const handle = chip.querySelector(".chip-resize-handle-right");
+          if (!handle) return;
+          handle.addEventListener("mousedown", e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const bookingId = chip.dataset.id;
+            if (!bookingId) return;
+            const startX  = e.clientX;
+            const startW  = chip.getBoundingClientRect().width;
+
+            function onMove(ev) {
+              const delta = ev.clientX - startX;
+              const newW  = Math.max(hourColPx / 4, startW + delta);
+              chip.style.width = newW + "px";
+              const mins = Math.round((newW / hourColPx) * 60 / 15) * 15;
+              const timeEl = chip.querySelector(".chip-time");
+              if (timeEl) timeEl.textContent = fmtDuration(mins);
+            }
+
+            async function onUp() {
+              document.removeEventListener("mousemove", onMove);
+              document.removeEventListener("mouseup", onUp);
+              const finalW  = chip.getBoundingClientRect().width;
+              const newMins = Math.max(15, Math.round((finalW / hourColPx) * 60 / 15) * 15);
+              try {
+                await patchBooking(bookingId, { duration_minutes: newMins });
+                await loadData();
+              } catch (err) {
+                alert("Failed to resize: " + err.message);
+              }
+            }
+
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+          });
+        });
+      }
+
+      // ── Unscheduled drawer ────────────────────────────────────────
+      function renderDrawer() {
+        const list = S.filterTech
+          ? S.unscheduled.filter(b => b.assigned_tech_id === S.filterTech)
+          : S.unscheduled;
+
+        // ── Desktop drawer ───────────────────────────────────────────
+        if (!list.length) {
+          drawerList.innerHTML = `<div class="drawer-empty">No unscheduled jobs</div>`;
+        } else {
+          let html = "";
+          for (const b of list) {
+            html += `<div class="drawer-chip" data-id="${esc(b.booking_id)}">
+              <div class="drawer-chip-name">${esc(b.customer_name || "—")}</div>
+              <div class="drawer-chip-meta">${esc(b.address || b.job_type_id || "No address")} · ${esc(b.status)}</div>
+            </div>`;
+          }
+          drawerList.innerHTML = html;
+          drawerList.querySelectorAll(".drawer-chip").forEach(c => {
+            c.addEventListener("click", () => openDetail(c.dataset.id));
+          });
+        }
+
+        // ── Mobile unscheduled sheet ─────────────────────────────────
+        if (unschedSheetList) {
+          if (!list.length) {
+            unschedSheetList.innerHTML = `<div class="unsched-sheet-empty">No unscheduled jobs</div>`;
+          } else {
+            let shtml = "";
+            for (const b of list) {
+              shtml += `<div class="drawer-chip" data-id="${esc(b.booking_id)}" style="padding:14px 16px;border-bottom:1px solid var(--line2);">
+                <div class="drawer-chip-name">${esc(b.customer_name || "—")}</div>
+                <div class="drawer-chip-meta">${esc(b.address || b.job_type_id || "No address")} · ${esc(b.status)}</div>
+              </div>`;
+            }
+            unschedSheetList.innerHTML = shtml;
+            unschedSheetList.querySelectorAll(".drawer-chip").forEach(c => {
+              c.addEventListener("click", () => { closeSheet(); openDetail(c.dataset.id); });
+            });
+          }
+        }
+      }
+
+      // ── Detail panel ──────────────────────────────────────────────
+      function openDetail(bookingId) {
+        const b = [...S.bookings, ...S.unscheduled].find(x => x.booking_id === bookingId);
+        if (!b) return;
+
+        detailTitle.textContent = b.customer_name || "Job Details";
+        let body = "";
+
+        const rows = [
+          ["Status",       statusBadgeHtml(b.status)],
+          ["Customer",     esc(b.customer_name)],
+          ["Address",      esc(b.address)],
+          ["Phone",        b.phone ? `<a href="tel:${esc(b.phone)}" style="color:var(--blue);">${esc(b.phone)}</a>` : "—"],
+          ["Scheduled",    b.scheduled_datetime ? `${esc(fmtShortDate(b.local_date))} ${esc(fmtTime(b.scheduled_datetime))}` : "Not scheduled"],
+          ["Block",        b.schedule_block || "—"],
+          ["Duration",     fmtDuration(b.duration_minutes) || "—"],
+          ["Job Type",     esc(b.job_type_id || "—")],
+          ["Price",        b.final_price ? `$${Number(b.final_price).toLocaleString()}` : "—"],
+          ["Assigned Crew", (() => {
+            const names = [];
+            if (b.assigned_tech_name) names.push(esc(b.assigned_tech_name));
+            if (b.assigned_tech_names && b.assigned_tech_names.length) {
+              b.assigned_tech_names.forEach(n => { if (n && !names.includes(esc(n))) names.push(esc(n)); });
+            }
+            return names.length ? names.join(", ") : "Unassigned";
+          })()],
+          ["Booking ID",   `<span style="font-size:11px;color:var(--muted);">${esc(b.booking_id)}</span>`],
+        ];
+
+        for (const [label, value] of rows) {
+          if (value && value !== "—") {
+            body += `<div class="detail-row">
+              <div class="detail-label">${label}</div>
+              <div class="detail-value">${value}</div>
+            </div>`;
+          }
+        }
+
+        // Multi-tech assignment (checkboxes)
+        if (S.staff.length > 0) {
+          // Build set of currently assigned IDs (from both fields)
+          const currentTechIds = new Set();
+          if (b.assigned_tech_id) currentTechIds.add(b.assigned_tech_id);
+          if (b.assigned_tech_ids) b.assigned_tech_ids.split(",").map(s => s.trim()).filter(Boolean).forEach(id => currentTechIds.add(id));
+
+          body += `<div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+            <div class="detail-label" style="margin-bottom:4px;">Assign Crew (select all that apply)</div>
+            <div id="detailTechChecks" style="display:flex;flex-direction:column;gap:6px;width:100%;">
+              ${S.staff.map(s => `
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,0.02);">
+                  <input type="checkbox" data-tech-id="${esc(s.staff_id)}" ${currentTechIds.has(s.staff_id) ? "checked" : ""} style="width:16px;height:16px;accent-color:var(--blue);">
+                  <span>${esc(s.name)}</span>
+                </label>`).join("")}
+            </div>
+            <button class="detail-btn" id="detailClearCrew" style="margin-top:2px;opacity:0.6;font-size:12px;">Clear All</button>
+          </div>`;
+        }
+
+        detailBody.innerHTML = body;
+        // Reschedule status badge
+        const rsStatus = b.reschedule_status || "";
+        const rsBadge  = rsStatus === "pending"
+          ? `<div style="font-size:12px;color:hsl(38 90% 48%);font-weight:700;margin-bottom:4px;">&#8987; Reschedule request pending customer response</div>`
+          : rsStatus === "accepted"
+          ? `<div style="font-size:12px;color:#4ade80;font-weight:700;margin-bottom:4px;">&#10003; Reschedule accepted</div>`
+          : rsStatus === "declined"
+          ? `<div style="font-size:12px;color:#f87171;font-weight:700;margin-bottom:4px;">&#10007; Reschedule declined by customer</div>`
+          : "";
+
+        const nfcWriteBtn = ("NDEFReader" in window)
+          ? `<button class="detail-btn" id="detailNFCWrite" style="background:hsl(250 60% 22%);border-color:hsl(250 60% 40%);color:hsl(250 80% 78%);">&#x1F4F1; Write NFC Chip</button>`
+          : "";
+
+        detailFooter.innerHTML = `
+          ${rsBadge}
+          ${b.address ? `<a class="detail-btn" href="${navHref(b.address)}" target="_blank" rel="noopener" style="text-align:center;">Navigate &#10132;</a>` : ""}
+          ${b.phone ? `<button class="detail-btn amber" id="detailRequestReschedule">Send Reschedule Request</button>` : ""}
+          ${b.quote_id ? `<a class="detail-btn primary" href="/crm/lead?quote_id=${esc(b.quote_id)}" target="_blank">&#9889; Open Full Report</a>` : ""}
+          <button class="detail-btn" id="detailPreviewJob">Preview Job</button>
+          ${nfcWriteBtn}
+          ${S.staff.length > 0 ? `<button class="detail-btn primary" id="detailSaveTech">Save Crew</button>` : ""}
+        `;
+
+        // NFC write — write booking_id to chip (Android Chrome only)
+        document.getElementById("detailNFCWrite")?.addEventListener("click", async function() {
+          const btn = this;
+          try {
+            btn.textContent = "Hold chip to phone…";
+            btn.disabled = true;
+            const ndef = new NDEFReader();
+            await ndef.write({
+              records: [{ recordType: "text", data: b.booking_id }],
+            });
+            btn.textContent = "✓ NFC Written!";
+            btn.style.background = "hsl(142 55% 20%)";
+            btn.style.color = "#4ade80";
+            setTimeout(() => {
+              btn.textContent = "📱 Write NFC Chip";
+              btn.style.background = "";
+              btn.style.color = "";
+              btn.disabled = false;
+            }, 3000);
+          } catch (err) {
+            btn.textContent = "NFC failed: " + err.message;
+            btn.disabled = false;
+          }
+        });
+
+        // Load GPS clock-in data for this booking
+        if (b.quote_id || b.booking_id) {
+          const leadId = b.quote_id || b.booking_id;
+          fetch(`/api/time?lead_id=${encodeURIComponent(leadId)}`)
+            .then(r => r.json())
+            .then(d => {
+              if (!d.ok || !d.entries || !d.entries.length) return;
+              const withGps = d.entries.filter(e => e.lat_in && e.lng_in);
+              if (!withGps.length) return;
+              const latest = withGps[0];
+              // Show GPS badge in the detail body
+              const gpsDiv = document.createElement("div");
+              gpsDiv.style.cssText = "font-size:12px;color:#34d399;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);border-radius:8px;padding:8px 12px;margin:10px 16px 0;font-weight:500;";
+              let gpsText = `📍 GPS clock-in on record (${latest.date})`;
+              if (latest.lat_out && latest.lng_out) gpsText += " · Clock-out GPS captured";
+              gpsDiv.textContent = gpsText;
+              detailBody.appendChild(gpsDiv);
+            })
+            .catch(() => {});
+        }
+
+        document.getElementById("detailClearCrew")?.addEventListener("click", () => {
+          document.querySelectorAll("#detailTechChecks input[type=checkbox]").forEach(cb => { cb.checked = false; });
+        });
+
+        document.getElementById("detailSaveTech")?.addEventListener("click", async () => {
+          const checkedIds = Array.from(
+            document.querySelectorAll("#detailTechChecks input[type=checkbox]:checked")
+          ).map(cb => cb.dataset.techId).filter(Boolean);
+
+          const primaryId = checkedIds[0] || "";
+          const allIds    = checkedIds.join(",");
+          try {
+            await patchBooking(b.booking_id, {
+              assigned_tech_id:  primaryId,
+              assigned_tech_ids: allIds,
+            });
+            closeDetail();
+            await loadData();
+          } catch (err) {
+            alert("Failed to save: " + err.message);
+          }
+        });
+        document.getElementById("detailPreviewJob")?.addEventListener("click", () => {
+          const ctx = {
+            booking_id: b.booking_id || "",
+            quote_id: b.quote_id || "",
+            assigned_tech_id: b.assigned_tech_id || "",
+            assigned_tech_ids: b.assigned_tech_ids || "",
+          };
+          console.log("[scheduler-detail] Preview Job clicked", ctx);
+          openPreviewModal(b, ctx);
+        });
+
+        // Reschedule request button — opens the request modal for this booking
+        document.getElementById("detailRequestReschedule")?.addEventListener("click", () => {
+          openRescheduleRequestModal(b);
+        });
+
+        detailPanel.classList.add("open");
+        detailBackdrop.classList.add("show");
+      }
+
+      function closeDetail() {
+        detailPanel.classList.remove("open");
+        detailBackdrop.classList.remove("show");
+      }
+
+      function renderPreviewMaterials(snapshot) {
+        const selectedJobQty = Number(snapshot.selected_job_qty || 1) || 1;
+        const materialTotals = Array.isArray(snapshot.material_totals) ? snapshot.material_totals : [];
+        if (!materialTotals.length) return `<div style="color:var(--muted);font-size:12px;">No material lines available.</div>`;
+        return `<div style="display:flex;flex-direction:column;gap:6px;">${materialTotals.map((m) => {
+          const unitQty = Number(m.unit_qty || m.qty || 0) || 0;
+          const totalQty = unitQty * selectedJobQty;
+          const label = m.name || m.material || m.item || "Material";
+          return `<div style="font-size:13px;">Qty: <strong>${esc(totalQty)}</strong> · ${esc(label)} <span style="opacity:.75;">(${esc(unitQty)} × ${esc(selectedJobQty)})</span></div>`;
+        }).join("")}</div>`;
+      }
+
+      function openPreviewModal(booking, ctx) {
+        let modal = document.getElementById("jobPreviewModal");
+        if (!modal) {
+          modal = document.createElement("div");
+          modal.id = "jobPreviewModal";
+          modal.className = "cal-modal-backdrop";
+          modal.innerHTML = `<div class="cal-modal" style="width:560px;max-height:85vh;overflow:auto;">
+            <div class="cal-modal-title">Job Preview</div>
+            <div id="jobPreviewError" style="display:none;color:#f87171;font-size:13px;font-weight:700;"></div>
+            <div id="jobPreviewBody" style="display:flex;flex-direction:column;gap:10px;font-size:13px;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="cal-btn" id="jobPreviewClose">Close</button></div>
+          </div>`;
+          document.body.appendChild(modal);
+          modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("show"); });
+          modal.querySelector("#jobPreviewClose").addEventListener("click", () => modal.classList.remove("show"));
+        }
+        const errEl = modal.querySelector("#jobPreviewError");
+        const bodyEl = modal.querySelector("#jobPreviewBody");
+        const missing = [];
+        if (!ctx.booking_id) missing.push("booking_id");
+        if (!ctx.quote_id) missing.push("quote_id");
+        errEl.style.display = missing.length ? "block" : "none";
+        errEl.textContent = missing.length ? `Missing required value(s): ${missing.join(", ")}` : "";
+
+        let snapshot = {};
+        try { snapshot = booking.snapshot_json ? JSON.parse(booking.snapshot_json) : {}; } catch {}
+        const crewLabel = booking.assigned_crew_names || booking.assigned_tech_name || "Unassigned";
+        const crewWarning = (!booking.assigned_tech_id && !booking.assigned_tech_ids)
+          ? `<div style="color:#fbbf24;font-weight:700;">Warning: No crew assigned yet</div>` : "";
+
+        bodyEl.innerHTML = `
+          <div><strong>Booking ID:</strong> ${esc(ctx.booking_id || "—")}</div>
+          <div><strong>Quote ID:</strong> ${esc(ctx.quote_id || "—")}</div>
+          <div><strong>Crew:</strong> ${esc(crewLabel || "Unassigned")}</div>
+          ${crewWarning}
+          <div style="margin-top:6px;"><strong>Materials</strong></div>
+          ${renderPreviewMaterials(snapshot)}
+        `;
+        modal.classList.add("show");
+      }
+
+      // ── Reschedule Request modal ───────────────────────────────────
+      function openRescheduleRequestModal(booking) {
+        const modal    = document.getElementById("rescheduleRequestModal");
+        const dateEl   = document.getElementById("rescheduleReqDate");
+        const timeEl   = document.getElementById("rescheduleReqTime");
+        const statusEl = document.getElementById("rescheduleReqStatus");
+        const sendBtn  = document.getElementById("rescheduleReqSend");
+        const desc     = document.getElementById("rescheduleReqDesc");
+
+        // Reset fields
+        dateEl.value       = todayStr();
+        timeEl.value       = "";
+        statusEl.style.display = "none";
+        statusEl.textContent   = "";
+        sendBtn.disabled   = false;
+        sendBtn.textContent = "Send SMS";
+        desc.textContent   = `Sending to ${booking.phone || "customer"} for ${booking.customer_name || "this job"}.`;
+
+        modal.classList.add("show");
+
+        // Cancel button
+        const cancelBtn = document.getElementById("rescheduleReqCancel");
+        const closeFn = () => modal.classList.remove("show");
+        cancelBtn.onclick = closeFn;
+        modal.onclick = (e) => { if (e.target === modal) closeFn(); };
+
+        // Send button
+        sendBtn.onclick = async () => {
+          const newDate = dateEl.value;
+          const newTime = timeEl.value;
+          if (!newDate) { dateEl.focus(); return; }
+          if (!newTime) { timeEl.focus(); return; }
+
+          const proposedDatetime = `${newDate}T${newTime}:00`;
+          sendBtn.disabled   = true;
+          sendBtn.textContent = "Sending…";
+          statusEl.style.display  = "none";
+
+          try {
+            const r = await fetch(`/api/schedule/bookings/${encodeURIComponent(booking.booking_id)}/reschedule-request`, {
+              method:  "POST",
+              headers: { "Content-Type": "application/json" },
+              body:    JSON.stringify({ proposed_datetime: proposedDatetime }),
+            });
+            const data = await r.json();
+            if (data.ok) {
+              statusEl.style.display  = "block";
+              statusEl.style.color    = "#4ade80";
+              statusEl.textContent    = "SMS sent! Waiting for customer response.";
+              sendBtn.textContent     = "Sent";
+              setTimeout(closeFn, 2000);
+              await loadData();
+            } else {
+              statusEl.style.display  = "block";
+              statusEl.style.color    = "#f87171";
+              statusEl.textContent    = data.error || "Failed to send SMS.";
+              sendBtn.disabled   = false;
+              sendBtn.textContent = "Retry";
+            }
+          } catch (err) {
+            statusEl.style.display  = "block";
+            statusEl.style.color    = "#f87171";
+            statusEl.textContent    = "Network error — try again.";
+            sendBtn.disabled   = false;
+            sendBtn.textContent = "Retry";
+          }
+        };
+      }
+
+      // ── MAP VIEW ──────────────────────────────────────────────────
+      function navHref(addr) {
+        if (!addr) return "";
+        const q = encodeURIComponent(addr);
+        const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        return iOS ? `maps://maps.apple.com/?q=${q}` : `https://maps.google.com/maps?q=${q}`;
+      }
+
+      let _map                = null;
+      let _mapMarkers         = [];
+      let _mapTruckMarkers    = [];           // separate array for Traccar truck pins
+      let _truckPollInterval  = null;         // 60s interval handle for fleet positions
+      let _optOrder           = null; // booking_ids in optimized order
+      let _mapTokenP          = null; // cached token promise
+      let _mapGeocodedDate    = ""; // guard: track which date was auto-geocoded
+      const MAP_DEPOT         = [-93.7363, 30.0930]; // Orange, TX
+
+      const MAP_STATUS_COLORS = {
+        confirmed: "#4ade80", scheduled: "#4ade80",
+        pending: "#fbbf24", flagged: "#fb923c",
+        cancelled: "#f87171",
+      };
+
+      function mapToken() {
+        if (!_mapTokenP) {
+          _mapTokenP = fetch("/api/config/mapbox").then(r => r.json()).then(d => {
+            if (!d.ok) { _mapTokenP = null; throw new Error(d.error || "Mapbox not configured. Add MAPBOX_TOKEN secret."); }
+            return d.token;
+          }).catch(e => { _mapTokenP = null; throw e; });
+        }
+        return _mapTokenP;
+      }
+
+      function loadMapboxSDK(token) {
+        return new Promise((resolve, reject) => {
+          if (window.mapboxgl) { mapboxgl.accessToken = token; return resolve(); }
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "https://api.mapbox.com/mapbox-gl-js/v3.5.1/mapbox-gl.css";
+          document.head.appendChild(link);
+          const script = document.createElement("script");
+          script.src = "https://api.mapbox.com/mapbox-gl-js/v3.5.1/mapbox-gl.js";
+          script.onload  = () => { mapboxgl.accessToken = token; resolve(); };
+          script.onerror = () => reject(new Error("Failed to load Mapbox GL JS"));
+          document.head.appendChild(script);
+        });
+      }
+
+      function destroyMap() {
+        _mapMarkers.forEach(m => m.remove());
+        _mapMarkers = [];
+        _mapTruckMarkers.forEach(m => m.remove());
+        _mapTruckMarkers = [];
+        if (_truckPollInterval) { clearInterval(_truckPollInterval); _truckPollInterval = null; }
+        if (_map) { try { _map.remove(); } catch {} _map = null; }
+      }
+
+      async function renderMap() {
+        const dateStr     = new Intl.DateTimeFormat("en-CA", { timeZone: S.tz }).format(S.cursor);
+        const dayBookings = filteredBookings().filter(b => b.local_date === dateStr);
+        const withCoords  = dayBookings.filter(b => b.lat && b.lng);
+        const needCoords  = dayBookings.filter(b => !b.lat || !b.lng);
+
+        calMain.innerHTML = `
+          <div class="map-view-wrap">
+            <div id="mapEl" style="position:absolute;inset:0;"></div>
+            <div class="map-ctrl-panel">
+              <div class="map-status" id="mapStatus">Loading map…</div>
+              <div class="map-gps-badge" id="gpsStatus" style="display:none">⚠ GPS offline</div>
+              ${needCoords.length ? `<button class="map-btn" id="mapGeocode">Geocode ${needCoords.length} address${needCoords.length > 1 ? "es" : ""}</button>` : ""}
+              <button class="map-btn map-btn-primary" id="mapOptimize" ${withCoords.length < 2 ? "disabled" : ""}>Optimize Route</button>
+              <button class="map-btn map-btn-success" id="mapSave" style="display:none">Save Order</button>
+            </div>
+          </div>`;
+
+        try {
+          const token = await mapToken();
+          await loadMapboxSDK(token);
+
+          const mapEl = document.getElementById("mapEl");
+          if (!mapEl) return;
+          destroyMap();
+
+          const center = withCoords.length > 0
+            ? [withCoords[0].lng, withCoords[0].lat]
+            : MAP_DEPOT;
+
+          _map = new mapboxgl.Map({
+            container: mapEl,
+            style: "mapbox://styles/mapbox/dark-v11",
+            center, zoom: withCoords.length > 0 ? 11 : 9,
+            scrollZoom: true,
+            touchZoomRotate: true,
+          });
+          _map.addControl(new mapboxgl.NavigationControl(), "top-right");
+          _optOrder = null;
+
+          _map.on("load", () => {
+            // Resize after the container has fully painted to fix blank-tile issues
+            requestAnimationFrame(() => _map.resize());
+            const sorted = sortByTime(withCoords);
+            mapRenderPins(sorted);
+            mapDrawRoute(sorted);
+            mapFitBounds(sorted);
+            mapUpdateStatus(withCoords, needCoords);
+            // Auto-geocode missing addresses — fires once per date (date-keyed guard
+            // prevents retry loop: even if loadData() re-renders, same dateStr skips it)
+            if (needCoords.length && _mapGeocodedDate !== dateStr) {
+              _mapGeocodedDate = dateStr;
+              mapGeocode(needCoords, true);
+            }
+            // Start Traccar truck overlay (immediate fetch + 60s poll)
+            truckPollOnce();
+            if (_truckPollInterval) clearInterval(_truckPollInterval);
+            _truckPollInterval = setInterval(truckPollOnce, 60_000);
+          });
+
+          document.getElementById("mapOptimize")?.addEventListener("click", () => mapOptimize(withCoords, dayBookings));
+          document.getElementById("mapGeocode")?.addEventListener("click",  () => mapGeocode(needCoords));
+          document.getElementById("mapSave")?.addEventListener("click",     () => mapSaveOrder(dayBookings));
+
+        } catch (err) {
+          const el = document.getElementById("mapStatus");
+          if (el) { el.textContent = "Map error: " + err.message; el.style.color = "#f87171"; }
+        }
+      }
+
+      function sortByTime(bookings) {
+        return [...bookings].sort((a, b) => {
+          if (!a.scheduled_datetime) return 1;
+          if (!b.scheduled_datetime) return -1;
+          return new Date(a.scheduled_datetime) - new Date(b.scheduled_datetime);
+        });
+      }
+
+      function mapRenderPins(orderedBookings) {
+        _mapMarkers.forEach(m => m.remove());
+        _mapMarkers = [];
+        orderedBookings.forEach((b, idx) => {
+          const color = MAP_STATUS_COLORS[b.status] || "#60a5fa";
+          const el = document.createElement("div");
+          el.className = "map-pin";
+          el.style.cssText = `background:${color};color:#0c1535;`;
+          el.textContent = String(idx + 1);
+
+          const addr = b.address || "";
+          const nav  = navHref(addr);
+          const popup = new mapboxgl.Popup({ offset: 18, maxWidth: "220px", closeButton: true })
+            .setHTML(`<div>
+              <div class="map-popup-name">${esc(b.customer_name || "—")}</div>
+              <div class="map-popup-addr">${esc(addr)}</div>
+              <div class="map-popup-time">${esc(fmtTime(b.scheduled_datetime) || "No time set")}</div>
+              <div class="map-popup-row">
+                ${nav ? `<a class="map-popup-btn map-popup-nav" href="${nav}" target="_blank" rel="noopener">Navigate</a>` : ""}
+                <button class="map-popup-btn map-popup-open" data-bid="${esc(b.booking_id)}">Details</button>
+              </div>
+            </div>`);
+
+          popup.on("open", () => {
+            popup.getElement().querySelector("[data-bid]")?.addEventListener("click", e => {
+              openDetail(e.currentTarget.dataset.bid);
+            });
+          });
+
+          const marker = new mapboxgl.Marker({ element: el })
+            .setLngLat([b.lng, b.lat])
+            .setPopup(popup)
+            .addTo(_map);
+
+          el.addEventListener("click", () => marker.togglePopup());
+          _mapMarkers.push(marker);
+        });
+      }
+
+      function mapDrawRoute(orderedBookings) {
+        if (!_map || orderedBookings.length < 2) return;
+        const coords = orderedBookings.map(b => [b.lng, b.lat]);
+        const src = "map-route-src", lyr = "map-route-lyr";
+        const geojson = { type: "Feature", geometry: { type: "LineString", coordinates: coords } };
+        if (_map.getSource(src)) {
+          _map.getSource(src).setData(geojson);
+        } else {
+          _map.addSource(src, { type: "geojson", data: geojson });
+          _map.addLayer({ id: lyr, type: "line", source: src,
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: { "line-color": "#2d6ae0", "line-width": 2.5, "line-opacity": 0.7, "line-dasharray": [2, 2] },
+          });
+        }
+      }
+
+      function mapFitBounds(bookings) {
+        if (!_map || !bookings.length) return;
+        if (bookings.length === 1) { _map.flyTo({ center: [bookings[0].lng, bookings[0].lat], zoom: 13 }); return; }
+        const bounds = new mapboxgl.LngLatBounds();
+        bookings.forEach(b => bounds.extend([b.lng, b.lat]));
+        _map.fitBounds(bounds, { padding: 70, maxZoom: 14 });
+      }
+
+      function mapUpdateStatus(withCoords, needCoords) {
+        const el = document.getElementById("mapStatus"); if (!el) return;
+        const total = withCoords.length + needCoords.length;
+        if (!total) { el.textContent = "No jobs today"; return; }
+        if (!needCoords.length) {
+          el.textContent = `${total} job${total !== 1 ? "s" : ""} on map`;
+        } else {
+          el.textContent = `${withCoords.length}/${total} geocoded`;
+          el.style.color = "#fbbf24";
+        }
+      }
+
+      // ── Traccar truck overlay ───────────────────────────────────────────
+      function fmtLastSeen(fixTime) {
+        if (!fixTime) return "unknown";
+        const diff = Math.round((Date.now() - new Date(fixTime)) / 60000);
+        if (diff < 1)   return "just now";
+        if (diff === 1) return "1 min ago";
+        if (diff < 60)  return `${diff} min ago`;
+        return `${Math.round(diff / 60)}h ago`;
+      }
+
+      function mapRenderTrucks(positions) {
+        if (!_map) return;
+        _mapTruckMarkers.forEach(m => m.remove());
+        _mapTruckMarkers = [];
+        for (const p of positions) {
+          if (p.lat == null || p.lng == null) continue;
+          const el = document.createElement("div");
+          el.className = "map-truck-pin";
+          el.title = p.deviceName;
+          el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`;
+
+          const speedStr = p.speed > 0 ? ` · ${p.speed} mph` : " · stopped";
+          const popup = new mapboxgl.Popup({ offset: 20, maxWidth: "200px", closeButton: true })
+            .setHTML(`<div>
+              <div class="map-popup-name">${esc(p.deviceName)}</div>
+              <div class="map-popup-time">Last seen: ${esc(fmtLastSeen(p.fixTime))}${esc(speedStr)}</div>
+            </div>`);
+
+          const marker = new mapboxgl.Marker({ element: el })
+            .setLngLat([p.lng, p.lat])
+            .setPopup(popup)
+            .addTo(_map);
+
+          el.addEventListener("click", () => marker.togglePopup());
+          _mapTruckMarkers.push(marker);
+        }
+      }
+
+      async function truckPollOnce() {
+        if (!_map) return;
+        try {
+          const d = await fetch("/api/traccar/positions").then(r => r.json());
+          const badge = document.getElementById("gpsStatus");
+          if (!badge) return;
+
+          if (!d.ok || !d.online) {
+            // Clear stale markers so dispatch doesn't see old "live" positions
+            mapRenderTrucks([]);
+            // Show offline badge if Traccar is configured (lastPoll !== null means it tried)
+            if (d.lastPoll !== null) {
+              badge.style.display = "flex";
+              badge.className = "map-gps-badge";
+              badge.textContent = "⚠ GPS offline";
+            }
+            return;
+          }
+
+          // online
+          mapRenderTrucks(d.positions);
+          const n = d.positions.length;
+          if (n > 0) {
+            badge.style.display = "flex";
+            badge.className = "map-gps-badge online";
+            badge.textContent = `● ${n} truck${n !== 1 ? "s" : ""} live`;
+          } else {
+            badge.style.display = "none";
+          }
+        } catch {
+          // silent — never crash the map over a Traccar fetch failure
+        }
+      }
+      // ── End Traccar overlay ─────────────────────────────────────────────
+
+      async function mapOptimize(withCoords, dayBookings) {
+        const btn = document.getElementById("mapOptimize");
+        if (btn) { btn.disabled = true; btn.textContent = "Optimizing…"; }
+        try {
+          const r = await fetch("/api/schedule/optimize", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bookings: withCoords.map(b => ({ booking_id: b.booking_id, lat: b.lat, lng: b.lng })) }),
+          });
+          const d = await r.json();
+          if (!d.ok) throw new Error(d.error || "Optimization failed");
+          _optOrder = d.order;
+          const orderedBookings = d.order.map(id => withCoords.find(b => b.booking_id === id)).filter(Boolean);
+          mapRenderPins(orderedBookings);
+          mapDrawRoute(orderedBookings);
+          mapFitBounds(orderedBookings);
+          const saveBtn = document.getElementById("mapSave");
+          if (saveBtn) saveBtn.style.display = "block";
+          const st = document.getElementById("mapStatus");
+          if (st) { st.textContent = `Optimized (${d.method})`; st.style.color = ""; }
+          if (btn) btn.textContent = "Re-optimize";
+          // Show ordered stop list in control panel
+          let seqEl = document.getElementById("mapRouteSeq");
+          if (!seqEl) {
+            seqEl = document.createElement("div");
+            seqEl.id = "mapRouteSeq";
+            seqEl.style.cssText = "background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11px;max-width:200px;max-height:160px;overflow-y:auto;";
+            document.querySelector(".map-ctrl-panel").appendChild(seqEl);
+          }
+          seqEl.innerHTML = orderedBookings.map((b, i) =>
+            `<div style="padding:3px 0;border-bottom:1px solid var(--line);color:var(--text);display:flex;gap:6px;align-items:center;">
+              <span style="width:18px;height:18px;border-radius:50%;background:#2d6ae0;color:#fff;font-weight:800;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i+1}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(b.customer_name || "—")}</span>
+            </div>`
+          ).join("");
+        } catch (err) {
+          alert("Optimization error: " + err.message);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      async function mapGeocode(needCoords, auto = false) {
+        const btn = document.getElementById("mapGeocode");
+        const st  = document.getElementById("mapStatus");
+        if (btn) { btn.disabled = true; btn.textContent = "Geocoding…"; }
+        if (auto && st) { st.textContent = `Geocoding ${needCoords.length} address${needCoords.length > 1 ? "es" : ""}…`; st.style.color = ""; }
+        try {
+          const r = await fetch("/api/schedule/geocode", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ booking_ids: needCoords.map(b => b.booking_id) }),
+          });
+          const d = await r.json();
+          if (!d.ok) throw new Error(d.error || "Geocoding failed");
+          // Only reload when coordinates were actually written — prevents reload loop
+          // when all addresses fail (e.g., no geocode result for bad addresses)
+          if (d.updated > 0) {
+            await loadData(); // refreshes map with new coords
+          } else {
+            // No coords resolved — surface the unresolved count without re-triggering
+            const failed = (d.results || []).filter(r => !r.ok).length;
+            if (st) {
+              st.textContent = failed
+                ? `${failed} address${failed > 1 ? "es" : ""} could not be geocoded — check addresses`
+                : "Geocoding complete";
+              st.style.color = failed ? "#fbbf24" : "";
+            }
+            if (btn) { btn.disabled = false; btn.textContent = `Retry geocode (${failed})`; }
+          }
+        } catch (err) {
+          if (auto && st) { st.textContent = `Geocoding error: ${err.message}`; st.style.color = "#f87171"; }
+          else alert("Geocoding error: " + err.message);
+          if (btn) { btn.disabled = false; btn.textContent = `Retry geocode (${needCoords.length})`; }
+        }
+      }
+
+      async function mapSaveOrder(dayBookings) {
+        if (!_optOrder?.length) return;
+        const saveBtn = document.getElementById("mapSave");
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving…"; }
+        try {
+          // Original times in scheduled order (stable slots to reassign)
+          const times = sortByTime(dayBookings.filter(b => b.scheduled_datetime))
+            .map(b => b.scheduled_datetime);
+          const order = _optOrder.slice(0, times.length);
+          // Use batch API — single sheet batchUpdate instead of N individual patches
+          const r = await fetch("/api/schedule/optimize/save", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order, times }),
+          });
+          const d = await r.json();
+          if (!d.ok) throw new Error(d.error || "Save failed");
+          _optOrder = null;
+          await loadData();
+        } catch (err) {
+          alert("Save failed: " + err.message);
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save Order"; }
+        }
+      }
+
+      // ── Navigation ────────────────────────────────────────────────
+      function navPrev() {
+        if (S.view === "month") {
+          S.cursor.setMonth(S.cursor.getMonth() - 1);
+        } else if (S.view === "week") {
+          S.cursor.setDate(S.cursor.getDate() - 7);
+        } else {
+          S.cursor.setDate(S.cursor.getDate() - 1);
+        }
+        loadData();
+      }
+
+      function navNext() {
+        if (S.view === "month") {
+          S.cursor.setMonth(S.cursor.getMonth() + 1);
+        } else if (S.view === "week") {
+          S.cursor.setDate(S.cursor.getDate() + 7);
+        } else {
+          S.cursor.setDate(S.cursor.getDate() + 1);
+        }
+        loadData();
+      }
+
+      function navToday() {
+        S.cursor = new Date();
+        loadData();
+      }
+
+      // ── Event wiring ──────────────────────────────────────────────
+      document.getElementById("calPrev").addEventListener("click", navPrev);
+      document.getElementById("calNext").addEventListener("click", navNext);
+      document.getElementById("calToday").addEventListener("click", navToday);
+
+      // ── Mobile filter button ────────────────────────────────────────
+      document.getElementById("filterBtn")?.addEventListener("click", () => {
+        syncFiltersUI(); // sync sheet controls before opening
+        openSheet(filterSheet);
+      });
+
+      // ── Filter sheet apply ──────────────────────────────────────────
+      document.getElementById("filterSheetApply")?.addEventListener("click", () => {
+        S.filterTech   = sheetFilterTech.value;
+        S.filterStatus = sheetFilterStatus.value;
+        S.hideWeekends = sheetHideWeekends.checked;
+        syncFiltersUI();
+        renderAll();
+        closeSheet();
+      });
+
+      // ── Unscheduled float badge ─────────────────────────────────────
+      unschedFloatBtn?.addEventListener("click", () => openSheet(unschedSheet));
+
+      // ── Overflow menu ───────────────────────────────────────────────
+      document.getElementById("overflowBtn")?.addEventListener("click", () => openSheet(overflowSheet));
+
+      document.getElementById("overflowMapView")?.addEventListener("click", () => {
+        closeSheet();
+        S.view = "map";
+        history.replaceState(null, "", "?view=map");
+        document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === "map"));
+        loadData();
+      });
+
+      document.getElementById("overflowRefresh")?.addEventListener("click", () => {
+        closeSheet(); loadData();
+      });
+
+      // ── FAB speed-dial actions ──────────────────────────────────────
+      document.querySelectorAll("[data-fab]").forEach(el => {
+        el.addEventListener("click", () => {
+          closeFab();
+          const action = el.dataset.fab;
+          const dateStr = S.cursor.toISOString().slice(0, 10);
+          if (action === "job")      window.location.href = `/crm/new?date=${dateStr}`;
+          else if (action === "estimate") window.location.href = `/crm/new?date=${dateStr}&type=estimate`;
+          else if (action === "task")     window.location.href = `/crm/tasks/new?date=${dateStr}`;
+          else if (action === "block")    window.location.href = `/crm/new?date=${dateStr}&type=block`;
+        });
+      });
+      document.getElementById("detailClose").addEventListener("click", closeDetail);
+      detailBackdrop.addEventListener("click", closeDetail);
+
+      // Set initial active button from hydrated view
+      document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === S.view));
+
+      document.querySelectorAll(".view-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (S.view === btn.dataset.view) return;
+          S.view = btn.dataset.view;
+          // Keep URL in sync so ?view=map is shareable/refreshable
+          history.replaceState(null, "", `?view=${S.view}`);
+          document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b === btn));
+          loadData();
+        });
+      });
+
+      filterTech.addEventListener("change", () => {
+        S.filterTech = filterTech.value;
+        syncFiltersUI();
+        renderAll();
+      });
+
+      filterStatus.addEventListener("change", () => {
+        S.filterStatus = filterStatus.value;
+        syncFiltersUI();
+        renderAll();
+      });
+
+      hideWkInput.addEventListener("change", () => {
+        S.hideWeekends = hideWkInput.checked;
+        syncFiltersUI();
+        renderAll();
+      });
+
+      // Drawer toggle
+      document.getElementById("drawerToggle").addEventListener("click", () => {
+        S.drawerOpen = !S.drawerOpen;
+        calDrawer.classList.toggle("collapsed", !S.drawerOpen);
+      });
+
+      document.getElementById("drawerToggleInner").addEventListener("click", () => {
+        S.drawerOpen = !S.drawerOpen;
+        calDrawer.classList.toggle("collapsed", !S.drawerOpen);
+      });
+
+      // Date jump picker
+      document.getElementById("calDateJump").addEventListener("change", e => {
+        const v = e.target.value; // "YYYY-MM-DD"
+        if (!v) return;
+        S.cursor = new Date(v + "T12:00:00");
+        e.target.value = ""; // reset so same date can be re-entered
+        loadData();
+      });
+
+      // Bulk bar
+      document.getElementById("bulkDeselect").addEventListener("click", () => {
+        S.selected.clear();
+        renderAll();
+      });
+
+      // Bulk Reschedule
+      const rescheduleModal = document.getElementById("rescheduleModal");
+      document.getElementById("bulkReschedule").addEventListener("click", () => {
+        if (!S.selected.size) return;
+        document.getElementById("rescheduleModalTitle").textContent = `Reschedule ${S.selected.size} job${S.selected.size > 1 ? "s" : ""}`;
+        document.getElementById("rescheduleDate").value = todayStr();
+        document.getElementById("rescheduleTime").value = "";
+        rescheduleModal.classList.add("show");
+      });
+      document.getElementById("rescheduleCancel").addEventListener("click", () => rescheduleModal.classList.remove("show"));
+      document.getElementById("rescheduleConfirm").addEventListener("click", async () => {
+        const newDate = document.getElementById("rescheduleDate").value;
+        const newTime = document.getElementById("rescheduleTime").value; // "HH:MM" or ""
+        if (!newDate) { alert("Please choose a date."); return; }
+        rescheduleModal.classList.remove("show");
+        const ids = [...S.selected];
+        const failed = [];
+        for (const id of ids) {
+          try {
+            const booking = [...S.bookings, ...S.unscheduled].find(b => b.booking_id === id);
+            let newDt;
+            if (newTime) {
+              const [h, m] = newTime.split(":").map(Number);
+              newDt = localToUtcIso(newDate, h, m);
+            } else {
+              newDt = changeDate(booking?.scheduled_datetime, newDate);
+            }
+            await patchBooking(id, { scheduled_datetime: newDt });
+          } catch { failed.push(id); }
+        }
+        S.selected.clear();
+        await loadData();
+        if (failed.length) alert(`${failed.length} job(s) failed to reschedule.`);
+      });
+
+      // Bulk Reassign
+      const reassignModal = document.getElementById("reassignModal");
+      document.getElementById("bulkReassign").addEventListener("click", () => {
+        if (!S.selected.size) return;
+        document.getElementById("reassignModalTitle").textContent = `Reassign ${S.selected.size} job${S.selected.size > 1 ? "s" : ""}`;
+        // Populate tech dropdown from staff
+        const sel = document.getElementById("reassignTech");
+        sel.innerHTML = `<option value="">— Unassigned —</option>`;
+        (S.staff || []).forEach(t => {
+          const opt = document.createElement("option");
+          opt.value = t.staff_id; opt.textContent = t.name;
+          sel.appendChild(opt);
+        });
+        reassignModal.classList.add("show");
+      });
+      document.getElementById("reassignCancel").addEventListener("click", () => reassignModal.classList.remove("show"));
+      document.getElementById("reassignConfirm").addEventListener("click", async () => {
+        const techId = document.getElementById("reassignTech").value;
+        reassignModal.classList.remove("show");
+        const ids = [...S.selected];
+        const failed = [];
+        for (const id of ids) {
+          try { await patchBooking(id, { assigned_tech_id: techId, assigned_tech_ids: techId }); }
+          catch { failed.push(id); }
+        }
+        S.selected.clear();
+        await loadData();
+        if (failed.length) alert(`${failed.length} job(s) failed to reassign.`);
+      });
+      // Close modals on backdrop click
+      [rescheduleModal, reassignModal].forEach(modal => {
+        modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("show"); });
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", e => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+        if (e.key === "ArrowLeft")  { navPrev(); return; }
+        if (e.key === "ArrowRight") { navNext(); return; }
+        if (e.key === "t" || e.key === "T") { navToday(); return; }
+        if (e.key === "m" || e.key === "M") {
+          S.view = "month";
+          document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === "month"));
+          loadData();
+        }
+        if (e.key === "w" || e.key === "W") {
+          S.view = "week";
+          document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === "week"));
+          loadData();
+        }
+        if (e.key === "d" || e.key === "D") {
+          S.view = "day";
+          document.querySelectorAll(".view-btn").forEach(b => b.classList.toggle("active", b.dataset.view === "day"));
+          loadData();
+        }
+        if (e.key === "Escape") { closeDetail(); closeSheet(); closeFab(); S.selected.clear(); updateBulkBar(); }
+      });
+
+      // ── Init ──────────────────────────────────────────────────────
+      loadData();
+
+      // Refresh every 5 minutes
+      setInterval(loadData, 300000);
+
+      // ── Google Calendar sync badge ────────────────────────────
+      (async function loadGCalBadge() {
+        try {
+          const r = await fetch("/api/gcal/status");
+          if (!r.ok) return;
+          const d = await r.json();
+          const badge = document.getElementById("gcalSyncBadge");
+          const dot   = document.getElementById("gcalSyncDot");
+          const lbl   = document.getElementById("gcalSyncLabel");
+          if (!badge) return;
+          badge.style.display = "flex";
+          if (!d.enabled) {
+            dot.style.background = "#94a3b8";
+            lbl.textContent = "GCal off";
+            badge.title = "Google Calendar sync is disabled — click to configure";
+          } else if (d.enabled && !d.jobsCalId) {
+            dot.style.background = "#ef4444";
+            lbl.textContent = "GCal Error";
+            badge.title = "Sync enabled but calendars not bootstrapped — click to fix";
+          } else {
+            dot.style.background = "#4ade80";
+            let ago = "";
+            if (d.lastSyncAt) {
+              const mins = Math.round((Date.now() - new Date(d.lastSyncAt).getTime()) / 60000);
+              ago = mins < 2 ? " · just now" : mins < 60 ? ` · ${mins}m ago` : ` · ${Math.round(mins/60)}h ago`;
+            }
+            lbl.textContent = "GCal ✓" + ago;
+            badge.title = d.lastSyncAt ? ("Last synced: " + new Date(d.lastSyncAt).toLocaleString()) : "Google Calendar sync active";
+          }
+        } catch { /* skip if endpoint unavailable */ }
+      })();
+    })();
+    </script>
+  </body>
+</html>
